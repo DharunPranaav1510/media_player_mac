@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let ok = pos > 0.5 && !model.isIdle && !model.tracks.isEmpty
             print("SELFTEST \(ok ? "OK" : "FAIL") file=\((path as NSString).lastPathComponent) position=\(String(format: "%.2f", pos)) "
                   + "duration=\(String(format: "%.2f", model.clock.duration)) tracks=\(model.tracks.count) "
-                  + "video=\(model.hasVideo) audioInfo=\"\(model.audioInfo)\" videoInfo=\"\(model.videoInfo)\" "
+                  + "video=\(model.hasVideo) renderContext=\(model.mpv.renderContext != nil) audioInfo=\"\(model.audioInfo)\" videoInfo=\"\(model.videoInfo)\" "
                   + "error=\(model.errorMessage ?? "none")")
             fflush(stdout)
             model.shutdown()

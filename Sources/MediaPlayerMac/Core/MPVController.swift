@@ -22,6 +22,7 @@ final class MPVController {
     var onRenderUpdate: (() -> Void)?
 
     private var eventThread: Thread?
+    private let eventThreadExited = DispatchSemaphore(value: 0)
     private var running = false
     private var shutdownDone = false
     private var observed: [String: UInt64] = [:]
@@ -124,12 +125,14 @@ final class MPVController {
     }
 
     private func eventLoop() {
+        // Capture the handle once: shutdown() joins this thread before destroying it.
+        guard let h = handle else { eventThreadExited.signal(); return }
+        defer { eventThreadExited.signal() }
         while running {
-            guard let h = handle, let ev = mpv_wait_event(h, 0.25) else { continue }
+            guard let ev = mpv_wait_event(h, 0.25) else { continue }
             let id = ev.pointee.event_id
             if id == MPV_EVENT_NONE { continue }
-            let decoded = decode(ev)
-            if let decoded {
+            if let decoded = decode(ev) {
                 DispatchQueue.main.async { [weak self] in self?.onEvent?(decoded) }
             }
             if id == MPV_EVENT_SHUTDOWN { break }
@@ -220,15 +223,21 @@ final class MPVController {
         guard !shutdownDone else { return }
         shutdownDone = true
         running = false
+        // 1. Stop and join the event thread: destroying the handle while it sits in mpv_wait_event crashes.
+        if let h = handle, eventThread != nil {
+            mpv_wakeup(h)
+            _ = eventThreadExited.wait(timeout: .now() + 2)
+        }
+        // 2. Free the render context with the GL context current.
         if let ctx = renderContext {
             mpv_render_context_set_update_callback(ctx, nil, nil)
             glMakeCurrent?()
             mpv_render_context_free(ctx)
             renderContext = nil
         }
+        // 3. Destroy the core.
         if let h = handle {
             handle = nil
-            mpv_wakeup(h)
             mpv_terminate_destroy(h)
         }
     }
