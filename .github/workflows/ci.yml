@@ -37,6 +37,7 @@ jobs:
         run: |
           APP=build/MediaPlayer.app
           codesign --verify --deep --strict "$APP" && echo "codesign ok" || true
+          echo "--- rpaths"; otool -l "$APP/Contents/MacOS/MediaPlayerMac" | grep -A2 LC_RPATH
           echo "--- linked libraries"; otool -L "$APP/Contents/MacOS/MediaPlayerMac" | head -30
           echo "--- Frameworks"; ls "$APP/Contents/Frameworks" | head -50; ls "$APP/Contents/Frameworks" | wc -l
         continue-on-error: true

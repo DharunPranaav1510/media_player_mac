@@ -19,14 +19,13 @@ if [ "${STANDALONE:-0}" = "1" ]; then
   dylibbundler -od -b -x "$APP/Contents/MacOS/MediaPlayerMac" \
     -d "$APP/Contents/Frameworks" -p @executable_path/../Frameworks >/dev/null
 
-  # dyld refuses to launch a binary with a duplicate LC_RPATH (dylibbundler can add one that already exists).
+  # dyld refuses to launch a binary with a duplicate LC_RPATH, and dylibbundler can leave one behind.
+  # Remove every rpath, then add exactly one.
   EXE="$APP/Contents/MacOS/MediaPlayerMac"
-  RP="@executable_path/../Frameworks"
-  count() { otool -l "$EXE" | awk '/cmd LC_RPATH/{f=1} f&&/path /{print $2; f=0}' | sed 's:/$::' | grep -cx "$RP" || true; }
-  while [ "$(count)" -gt 1 ]; do
-    install_name_tool -delete_rpath "$RP" "$EXE" 2>/dev/null || install_name_tool -delete_rpath "$RP/" "$EXE"
-  done
-  echo "rpath entries for $RP: $(count)"
+  RPS="$(otool -l "$EXE" | awk '/cmd LC_RPATH/{f=1;next} f&&/^ *path /{print $2; f=0}')"
+  for r in $RPS; do install_name_tool -delete_rpath "$r" "$EXE" 2>/dev/null || true; done
+  install_name_tool -add_rpath "@executable_path/../Frameworks" "$EXE"
+  echo "rpaths now:"; otool -l "$EXE" | awk '/cmd LC_RPATH/{f=1;next} f&&/^ *path /{print "  " $2; f=0}'
 fi
 
 # Ad-hoc signature so the bundle launches locally (Developer ID signing comes with the release pipeline).
