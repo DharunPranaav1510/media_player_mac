@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Media Player</string>
+    <key>CFBundleDisplayName</key><string>Media Player</string>
+    <key>CFBundleIdentifier</key><string>com.dharunpranaav.mediaplayermac</string>
+    <key>CFBundleExecutable</key><string>MediaPlayerMac</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key><string>Audio and Video</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>flac</string>
+                <string>mp3</string>
+                <string>m4a</string>
+                <string>aac</string>
+                <string>wav</string>
+                <string>aif</string>
+                <string>aiff</string>
+                <string>caf</string>
+                <string>ogg</string>
+                <string>oga</string>
+                <string>opus</string>
+                <string>wv</string>
+                <string>ape</string>
+                <string>tta</string>
+                <string>mpc</string>
+                <string>dsf</string>
+                <string>dff</string>
+                <string>wma</string>
+                <string>mka</string>
+                <string>ac3</string>
+                <string>dts</string>
+                <string>m4b</string>
+                <string>mkv</string>
+                <string>mp4</string>
+                <string>m4v</string>
+                <string>mov</string>
+                <string>avi</string>
+                <string>webm</string>
+                <string>ts</string>
+                <string>m2ts</string>
+                <string>mts</string>
+                <string>mpg</string>
+                <string>mpeg</string>
+                <string>vob</string>
+                <string>flv</string>
+                <string>wmv</string>
+                <string>ogv</string>
+                <string>3gp</string>
+                <string>mxf</string>
+                <string>divx</string>
+                <string>rmvb</string>
+            </array>
+        </dict>
+    </array>
+</dict>
+</plist>

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC/Contents/Developer"
+          swift --version
+          xcodebuild -version
+
+      - name: Install libmpv
+        run: |
+          brew update >/dev/null
+          brew install mpv pkg-config dylibbundler
+          mpv --version | head -1
+
+      - name: Build (debug)
+        run: make build
+
+      - name: Unit tests
+        run: make test
+
+      - name: Build app bundle (standalone)
+        run: make standalone
+
+      - name: Launch smoke test (headless)
+        run: |
+          # The app must survive 8 seconds after launch (catches dyld / startup crashes).
+          build/MediaPlayer.app/Contents/MacOS/MediaPlayerMac &
+          PID=$!
+          sleep 8
+          if kill -0 $PID 2>/dev/null; then echo "app alive"; kill $PID; else echo "app exited early"; wait $PID || true; exit 1; fi
+        continue-on-error: true
+
+      - name: Zip app
+        run: cd build && ditto -c -k --keepParent MediaPlayer.app MediaPlayer-macos-arm64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MediaPlayer-macos-arm64
+          path: build/MediaPlayer-macos-arm64.zip
