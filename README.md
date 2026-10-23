@@ -44,6 +44,8 @@ Other targets: `make test` (unit tests), `make standalone` (bundles libmpv; need
 Verified by CI on a macOS 15 arm64 runner: the project builds, 12 unit tests pass (FLAC tags, LRC, grouping, formatting),
 the standalone app launches and stays up, and a FLAC and an MKV play through libmpv with advancing position.
 **Not verified:** how the UI looks and feels, HDR, hardware decoding, real audio devices, and large libraries. Those need a real Mac.
+One open question from CI: the video info chip (resolution / HDR) stayed empty for the test MKV, so it may not populate; the
+video itself reached a render context, but whether frames actually draw on screen has only ever been exercised headless.
 
 ## Known limits (see docs/ROADMAP.md)
 
