@@ -12,7 +12,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN_DIR/MediaPlayerMac" "$APP/Contents/MacOS/MediaPlayerMac"
 cp packaging/Info.plist "$APP/Contents/Info.plist"
-[ -f packaging/AppIcon.icns ] && cp packaging/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+if [ -d packaging/AppIcon.iconset ]; then
+  iconutil -c icns packaging/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns" || echo "warning: iconutil failed"
+fi
 
 if [ "${STANDALONE:-0}" = "1" ]; then
   command -v dylibbundler >/dev/null || { echo "brew install dylibbundler"; exit 1; }

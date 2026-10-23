@@ -60,7 +60,19 @@ jobs:
             for f in ~/Library/Logs/DiagnosticReports/MediaPlayerMac*; do [ -f "$f" ] && { echo "== $f"; head -80 "$f"; }; done
             exit 1
           fi
-        continue-on-error: true
+
+      - name: Playback self-test (FLAC audio, MKV video)
+        run: |
+          mkdir -p /tmp/media
+          ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=8" -metadata title="Self Test" -c:a flac /tmp/media/tone.flac
+          ffmpeg -loglevel error -f lavfi -i "testsrc=duration=8:size=640x360:rate=30" -f lavfi -i "sine=frequency=330:duration=8" \
+            -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest /tmp/media/clip.mkv
+          FAIL=0
+          for f in /tmp/media/tone.flac /tmp/media/clip.mkv; do
+            MPM_SELFTEST="$f" build/MediaPlayer.app/Contents/MacOS/MediaPlayerMac > /tmp/self.out 2>&1 || FAIL=1
+            grep -h "SELFTEST" /tmp/self.out || { echo "no SELFTEST line for $f"; head -30 /tmp/self.out; FAIL=1; }
+          done
+          exit $FAIL
 
       - name: Zip app
         run: cd build && ditto -c -k --keepParent MediaPlayer.app MediaPlayer-macos-arm64.zip

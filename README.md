@@ -16,7 +16,8 @@ make run       # builds a release .app and opens it
 ```
 
 No toolchain handy? Every push builds a **self-contained .app** in GitHub Actions (Actions tab → latest run → artifact
-`MediaPlayer-macos-arm64`). Unzip it, then because it is not notarised yet:
+`MediaPlayer-macos-arm64`, Apple silicon, macOS 14+). CI launches it, plays a generated FLAC and MKV through the real
+engine, and fails the run if either does not play. It is not notarised yet, so after unzipping:
 
 ```bash
 xattr -cr MediaPlayer.app && open MediaPlayer.app
@@ -37,6 +38,12 @@ Other targets: `make test` (unit tests), `make standalone` (bundles libmpv; need
 - Media keys, Control Center / AirPods controls (Now Playing integration).
 - Keys: `Space` play/pause, `←/→` seek (⇧ = 30 s), `↑/↓` volume, `F` full screen, `M` mute, `S` screenshot,
   `C`/`A` cycle subtitle/audio, `[ ] \` speed, `, .` frame step, `Z/X` subtitle delay, `N/P` next/previous, `I` stats.
+
+## What has and hasn't been verified
+
+Verified by CI on a macOS 15 arm64 runner: the project builds, 12 unit tests pass (FLAC tags, LRC, grouping, formatting),
+the standalone app launches and stays up, and a FLAC and an MKV play through libmpv with advancing position.
+**Not verified:** how the UI looks and feels, HDR, hardware decoding, real audio devices, and large libraries. Those need a real Mac.
 
 ## Known limits (see docs/ROADMAP.md)
 

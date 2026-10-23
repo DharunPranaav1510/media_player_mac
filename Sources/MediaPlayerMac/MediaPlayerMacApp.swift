@@ -32,6 +32,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        if let path = ProcessInfo.processInfo.environment["MPM_SELFTEST"] { runSelfTest(path: path) }
+    }
+
+    /// CI hook: `MPM_SELFTEST=/path/to/media` plays the file through the real engine, checks that playback
+    /// advances and tracks are discovered, prints a verdict and exits (0 = pass).
+    private func runSelfTest(path: String) {
+        let model = AppModel.shared
+        model.open(urls: [URL(fileURLWithPath: path)])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+            let pos = model.clock.position
+            let ok = pos > 0.5 && !model.isIdle && !model.tracks.isEmpty
+            print("SELFTEST \(ok ? "OK" : "FAIL") file=\((path as NSString).lastPathComponent) position=\(String(format: "%.2f", pos)) "
+                  + "duration=\(String(format: "%.2f", model.clock.duration)) tracks=\(model.tracks.count) "
+                  + "video=\(model.hasVideo) audioInfo=\"\(model.audioInfo)\" videoInfo=\"\(model.videoInfo)\" "
+                  + "error=\(model.errorMessage ?? "none")")
+            fflush(stdout)
+            model.shutdown()
+            exit(ok ? 0 : 1)
+        }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func applicationWillTerminate(_ notification: Notification) { AppModel.shared.shutdown() }
