@@ -33,13 +33,32 @@ jobs:
       - name: Build app bundle (standalone)
         run: make standalone
 
-      - name: Launch smoke test (headless)
+      - name: Inspect bundle
+        run: |
+          APP=build/MediaPlayer.app
+          codesign --verify --deep --strict "$APP" && echo "codesign ok" || true
+          echo "--- linked libraries"; otool -L "$APP/Contents/MacOS/MediaPlayerMac" | head -30
+          echo "--- Frameworks"; ls "$APP/Contents/Frameworks" | head -50; ls "$APP/Contents/Frameworks" | wc -l
+        continue-on-error: true
+
+      - name: Launch smoke test
         run: |
           # The app must survive 8 seconds after launch (catches dyld / startup crashes).
-          build/MediaPlayer.app/Contents/MacOS/MediaPlayerMac &
+          rm -f /tmp/app.out
+          build/MediaPlayer.app/Contents/MacOS/MediaPlayerMac >/tmp/app.out 2>&1 &
           PID=$!
           sleep 8
-          if kill -0 $PID 2>/dev/null; then echo "app alive"; kill $PID; else echo "app exited early"; wait $PID || true; exit 1; fi
+          if kill -0 $PID 2>/dev/null; then
+            echo "app alive"; kill $PID
+          else
+            wait $PID; CODE=$?
+            echo "app exited early with code $CODE"
+            echo "--- output"; head -60 /tmp/app.out
+            echo "--- crash reports"
+            sleep 3
+            for f in ~/Library/Logs/DiagnosticReports/MediaPlayerMac*; do [ -f "$f" ] && { echo "== $f"; head -80 "$f"; }; done
+            exit 1
+          fi
         continue-on-error: true
 
       - name: Zip app
