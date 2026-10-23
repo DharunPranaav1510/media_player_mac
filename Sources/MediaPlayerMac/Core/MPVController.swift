@@ -35,7 +35,7 @@ final class MPVController {
         set("idle", "yes")
         set("keep-open", "yes")
         set("osc", "no")
-        set("osd-level", "1")
+        set("osd-level", "0")   // our UI shows its own toasts
         set("input-default-bindings", "no")
         set("input-vo-keyboard", "no")
         set("input-media-keys", "no")      // we own media keys through MPRemoteCommandCenter
@@ -48,6 +48,9 @@ final class MPVController {
         set("screenshot-format", "png")
         set("screenshot-template", "Screenshot %F %P")
         set("title", "")
+        let d = UserDefaults.standard
+        set("audio-exclusive", d.bool(forKey: "audioExclusive") ? "yes" : "no")
+        set("coreaudio-change-physical-format", d.bool(forKey: "matchSampleRate") ? "yes" : "no")
         set("terminal", "no")
         set("msg-level", "all=warn")
         guard mpv_initialize(h) >= 0 else { fatalError("mpv_initialize failed") }

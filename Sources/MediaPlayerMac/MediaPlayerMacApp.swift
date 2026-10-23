@@ -8,13 +8,12 @@ struct MediaPlayerMacApp: App {
     @StateObject private var model = AppModel.shared
 
     var body: some Scene {
-        WindowGroup("Media Player", id: "main") {
+        Window("Media Player", id: "main") {
             RootView()
                 .environmentObject(model)
                 .environmentObject(model.library)
                 .frame(minWidth: 960, minHeight: 600)
                 .preferredColorScheme(.dark)
-                .onOpenURL { model.open(urls: [$0]) }
                 .background(WindowConfigurator())
         }
         .defaultSize(width: 1280, height: 800)

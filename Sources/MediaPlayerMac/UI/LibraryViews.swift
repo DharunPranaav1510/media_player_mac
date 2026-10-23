@@ -238,7 +238,6 @@ struct AlbumDetailView: View {
             }
             .padding(DS.Space.xl).padding(.top, 20)
         }
-        .navigationBarBackButtonHidden(false)
     }
 }
 
