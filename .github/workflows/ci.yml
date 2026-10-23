@@ -51,7 +51,7 @@ jobs:
           if kill -0 $PID 2>/dev/null; then
             echo "app alive"; kill $PID
           else
-            wait $PID; CODE=$?
+            CODE=0; wait $PID || CODE=$?
             echo "app exited early with code $CODE"
             echo "--- output"; head -60 /tmp/app.out
             echo "--- crash reports"
