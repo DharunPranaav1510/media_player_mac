@@ -168,7 +168,11 @@ struct AudioPopover: View {
 
 struct VideoAdjustPopover: View {
     @EnvironmentObject var model: AppModel
-    @State private var brightness = 0.0, contrast = 0.0, saturation = 0.0, gamma = 0.0, hue = 0.0
+    @State private var brightness = 0.0
+    @State private var contrast = 0.0
+    @State private var saturation = 0.0
+    @State private var gamma = 0.0
+    @State private var hue = 0.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.sm) {
