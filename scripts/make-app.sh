@@ -26,6 +26,20 @@ if [ "${STANDALONE:-0}" = "1" ]; then
   for r in $RPS; do install_name_tool -delete_rpath "$r" "$EXE" 2>/dev/null || true; done
   install_name_tool -add_rpath "@executable_path/../Frameworks" "$EXE"
   echo "rpaths now:"; otool -l "$EXE" | awk '/cmd LC_RPATH/{f=1;next} f&&/^ *path /{print "  " $2; f=0}'
+
+  # The bundled dylibs can carry duplicate LC_RPATHs too (dyld names the *dylib* in its error). dylibbundler has
+  # already rewritten their dependencies to absolute @executable_path/../Frameworks/ paths, so they need no rpaths.
+  for lib in "$APP"/Contents/Frameworks/*.dylib; do
+    LRPS="$(otool -l "$lib" | awk '/cmd LC_RPATH/{f=1;next} f&&/^ *path /{print $2; f=0}')"
+    for r in $LRPS; do install_name_tool -delete_rpath "$r" "$lib" 2>/dev/null || true; done
+  done
+  LEFT=0
+  for lib in "$APP"/Contents/Frameworks/*.dylib; do
+    n="$(otool -l "$lib" | grep -c LC_RPATH || true)"; LEFT=$((LEFT + n))
+  done
+  echo "dylib LC_RPATH entries remaining: $LEFT"
+  # install_name_tool invalidates signatures; re-sign each library before the final bundle signature.
+  for lib in "$APP"/Contents/Frameworks/*.dylib; do codesign --force --sign - "$lib" 2>/dev/null || true; done
 fi
 
 # Ad-hoc signature so the bundle launches locally (Developer ID signing comes with the release pipeline).
