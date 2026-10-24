@@ -13,7 +13,7 @@ Upstream libmpv's render API only supports OpenGL/software; gpu-next (best HDR/D
 `NSOpenGLView`. The `MPVVideoSurface` view is the seam where a second backend plugs in.
 
 **GL fence leak:** mpv 0.40/0.41's render API leaks one GL fence per frame (fixed upstream by f74adc4, unreleased).
-`mpvGetProcAddress` withholds `glFenceSync`, so mpv skips fencing. Remove once mpv ≥ 0.42 is the minimum.
+Withholding `glFenceSync` was tried and breaks mpv 0.41: it requires the function for GL 3.2 and fails render-context creation (blank video), so it is provided and the leak accepted until mpv ≥ 0.42.
 
 ## ADR-004: Library stored as JSON, not SQLite (yet)
 Fine to tens of thousands of tracks. Move to GRDB/SQLite (schema in the research report) before targeting 100k.

@@ -52,8 +52,10 @@ final class MPVController {
         let d = UserDefaults.standard
         set("audio-exclusive", d.bool(forKey: "audioExclusive") ? "yes" : "no")
         set("coreaudio-change-physical-format", d.bool(forKey: "matchSampleRate") ? "yes" : "no")
-        set("terminal", "no")
-        set("msg-level", "all=warn")
+        // MPM_MPV_LOG=1 streams verbose mpv logs to stderr for debugging.
+        let verbose = ProcessInfo.processInfo.environment["MPM_MPV_LOG"] != nil
+        set("terminal", verbose ? "yes" : "no")
+        set("msg-level", verbose ? "all=v" : "all=warn")
         guard mpv_initialize(h) >= 0 else { fatalError("mpv_initialize failed") }
     }
 

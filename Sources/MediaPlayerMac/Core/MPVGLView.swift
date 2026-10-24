@@ -3,13 +3,11 @@ import AppKit
 import OpenGL.GL3
 import CMpv
 
-/// OpenGL entry points for mpv. The two fence functions are deliberately withheld: in mpv 0.40/0.41 the
-/// render API leaks one GL fence per frame (fixed upstream by f74adc4, not yet in a release).
-/// Without sync objects mpv simply skips fencing. See docs/DECISIONS.md.
+/// OpenGL entry points for mpv. glFenceSync must be provided: mpv 0.41 treats it as a required GL 3.2
+/// function and refuses to create the render context without it (error -18, blank video). See docs/DECISIONS.md.
 private func mpvGetProcAddress(_ ctx: UnsafeMutableRawPointer?, _ name: UnsafePointer<CChar>?) -> UnsafeMutableRawPointer? {
     guard let name else { return nil }
     let symbol = String(cString: name)
-    if symbol == "glFenceSync" || symbol == "glFenceSyncAPPLE" { return nil }
     guard let bundle = CFBundleGetBundleWithIdentifier("com.apple.opengl" as CFString) else { return nil }
     return CFBundleGetFunctionPointerForName(bundle, symbol as CFString)
 }
