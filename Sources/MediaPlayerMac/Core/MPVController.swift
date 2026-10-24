@@ -199,6 +199,9 @@ final class MPVController {
 
     func render(width: Int32, height: Int32) {
         guard let ctx = renderContext else { return }
+        // libmpv only hands over new frames after the update callback is acknowledged with this call;
+        // skipping it leaves the video stalled on a blank surface while audio keeps playing.
+        _ = mpv_render_context_update(ctx)
         var fbo = mpv_opengl_fbo(fbo: 0, w: width, h: height, internal_format: 0)
         var flip: Int32 = 1
         withUnsafeMutablePointer(to: &fbo) { fboPtr in
