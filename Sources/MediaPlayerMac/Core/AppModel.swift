@@ -182,8 +182,10 @@ final class AppModel: ObservableObject {
     private func videoModeCheck() {
         guard !isIdle || currentItem != nil else { return }
         if hasVideo {
-            if !isVideoMode { withAnimation(.easeInOut(duration: 0.25)) { isVideoMode = true } }
-            pokeOSD()
+            if !isVideoMode {
+                withAnimation(.easeInOut(duration: 0.25)) { isVideoMode = true }
+                pokeOSD()
+            }
         } else if isVideoMode, currentItem != nil, !tracks.isEmpty {
             withAnimation(.easeInOut(duration: 0.25)) { isVideoMode = false }
         }
