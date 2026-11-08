@@ -110,6 +110,17 @@ final class CinemaLinkServer {
         case ("GET", "/"), ("GET", "/index.html"):
             conn.respond(status: 200, body: CinemaLinkRemotePage.html, contentType: "text/html; charset=utf-8")
 
+        case ("GET", "/tokens.css"):
+            conn.respond(status: 200, body: CinemaLinkRemoteAssets.tokensCSS, contentType: "text/css; charset=utf-8")
+        case ("GET", "/base.css"):
+            conn.respond(status: 200, body: CinemaLinkRemoteAssets.baseCSS, contentType: "text/css; charset=utf-8")
+        case ("GET", "/components.css"):
+            conn.respond(status: 200, body: CinemaLinkRemoteAssets.componentsCSS, contentType: "text/css; charset=utf-8")
+        case ("GET", "/apple-touch-icon.png"):
+            conn.respondData(status: 200, data: CinemaLinkRemoteAssets.appleTouchIconPNG, contentType: "image/png")
+        case ("GET", "/manifest.webmanifest"):
+            conn.respond(status: 200, body: CinemaLinkRemoteAssets.webManifest, contentType: "application/manifest+json")
+
         case ("GET", "/api/health"):
             let body = #"{"ok":true,"service":"cinemalink","lanOnly":true}"#
             conn.respond(status: 200, body: body, contentType: "application/json")
@@ -303,7 +314,10 @@ private final class Connection: @unchecked Sendable {
     }
 
     func respond(status: Int, body: String, contentType: String) {
-        let data = Data(body.utf8)
+        respondData(status: status, data: Data(body.utf8), contentType: contentType)
+    }
+
+    func respondData(status: Int, data: Data, contentType: String) {
         let reason: String
         switch status {
         case 200: reason = "OK"

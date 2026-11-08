@@ -1,394 +1,281 @@
 import Foundation
 
 enum CinemaLinkRemotePage {
-    /// CinemaLink handset UI — full transport + tracks, served by the LAN control server.
+    /// Presentation shell for the CinemaLink handset. Control IDs / data-* / WS wiring preserved.
     static let html: String = #"""
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F3F2EE">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="CinemaLink">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b0a09">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>CinemaLink</title>
-<link rel="preconnect" href="https://fonts.bunny.net">
-<link href="https://fonts.bunny.net/css?family=syne:600,700,800|manrope:400,500,600,700" rel="stylesheet">
-<style>
-  :root {
-    color-scheme: dark;
-    --bg: #0b0a09;
-    --bg-elev: #141210;
-    --fg: #f3ebe0;
-    --muted: #9a9084;
-    --line: rgba(243, 235, 224, 0.10);
-    --amber: #d4a15a;
-    --amber-dim: rgba(212, 161, 90, 0.16);
-    --danger: #d96b5c;
-    --ok: #7aab7e;
-    --radius: 18px;
-    --font-display: "Syne", sans-serif;
-    --font-body: "Manrope", sans-serif;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; }
-  body {
-    margin: 0;
-    min-height: 100dvh;
-    font-family: var(--font-body);
-    color: var(--fg);
-    background:
-      radial-gradient(900px 520px at 50% -8%, #2a2118 0%, transparent 58%),
-      radial-gradient(700px 400px at 100% 100%, #1a1510 0%, transparent 45%),
-      var(--bg);
-    padding:
-      max(18px, env(safe-area-inset-top))
-      18px
-      max(22px, env(safe-area-inset-bottom));
-  }
-  body::before {
-    content: "";
-    pointer-events: none;
-    position: fixed; inset: 0;
-    opacity: 0.045;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    z-index: 0;
-  }
-  .shell {
-    position: relative; z-index: 1;
-    width: min(420px, 100%);
-    margin: 0 auto;
-    animation: rise 520ms cubic-bezier(.2,.8,.2,1) both;
-  }
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes softPulse {
-    0%, 100% { opacity: 0.55; }
-    50% { opacity: 1; }
-  }
-
-  .brand {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(2rem, 8vw, 2.55rem);
-    letter-spacing: -0.03em;
-    line-height: 0.95;
-    margin: 0 0 6px;
-  }
-  .brand span { color: var(--amber); }
-  .lede {
-    margin: 0 0 22px;
-    color: var(--muted);
-    font-size: 0.95rem;
-    line-height: 1.45;
-    max-width: 28ch;
-  }
-
-  .conn {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-size: 0.78rem; font-weight: 600;
-    color: var(--muted);
-    letter-spacing: 0.02em;
-    margin-bottom: 18px;
-  }
-  .conn i {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--muted);
-    display: inline-block;
-  }
-  .conn.live i { background: var(--ok); animation: softPulse 2.2s ease-in-out infinite; }
-  .conn.bad { color: var(--danger); }
-  .conn.bad i { background: var(--danger); animation: none; }
-
-  /* Pairing */
-  .pair-panel { display: none; flex-direction: column; gap: 14px; padding-top: 28px; }
-  .pair-panel.show { display: flex; }
-  .field {
-    width: 100%;
-    border: 1px solid var(--line);
-    background: rgba(255,255,255,0.03);
-    color: var(--fg);
-    border-radius: 14px;
-    padding: 16px 16px;
-    font: 600 1rem/1.2 var(--font-body);
-    outline: none;
-  }
-  .field:focus { border-color: rgba(212,161,90,0.55); }
-  .field::placeholder { color: #6f675d; font-weight: 500; }
-
-  button {
-    appearance: none;
-    border: 1px solid var(--line);
-    background: var(--bg-elev);
-    color: var(--fg);
-    border-radius: 14px;
-    font-family: var(--font-body);
-    font-weight: 650;
-    font-size: 0.95rem;
-    padding: 14px 14px;
-    touch-action: manipulation;
-    transition: transform 90ms ease, background 140ms ease, border-color 140ms ease;
-  }
-  button:active { transform: scale(0.97); }
-  button:disabled { opacity: 0.35; }
-  button.amber {
-    background: var(--amber);
-    color: #1a1208;
-    border-color: transparent;
-  }
-  button.ghost { background: transparent; }
-  button.chip {
-    padding: 10px 12px;
-    font-size: 0.82rem;
-    border-radius: 999px;
-  }
-  button.chip.on {
-    background: var(--amber-dim);
-    border-color: rgba(212,161,90,0.45);
-    color: var(--amber);
-  }
-  button.track {
-    width: 100%;
-    text-align: left;
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-weight: 600;
-    font-size: 0.9rem;
-  }
-  button.track.on {
-    background: var(--amber-dim);
-    border-color: rgba(212,161,90,0.4);
-  }
-  button.track small {
-    display: block;
-    color: var(--muted);
-    font-weight: 500;
-    font-size: 0.75rem;
-    margin-top: 2px;
-  }
-
-  .remote { display: none; }
-  .remote.show { display: block; }
-
-  .now {
-    margin-bottom: 8px;
-  }
-  .now .title {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 1.55rem;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    min-height: 1.15em;
-  }
-  .now .meta {
-    margin-top: 6px;
-    color: var(--muted);
-    font-size: 0.9rem;
-    min-height: 1.2em;
-  }
-  .signal {
-    margin-top: 8px;
-    color: #7d7469;
-    font-size: 0.75rem;
-    letter-spacing: 0.01em;
-    min-height: 1em;
-  }
-
-  .scrub { margin: 18px 0 6px; }
-  .times {
-    display: flex; justify-content: space-between;
-    font-variant-numeric: tabular-nums;
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-  input[type=range] {
-    -webkit-appearance: none; appearance: none;
-    width: 100%; height: 28px; background: transparent; margin: 0;
-  }
-  input[type=range]::-webkit-slider-runnable-track {
-    height: 4px; border-radius: 99px;
-    background: linear-gradient(90deg, var(--amber) var(--p, 0%), rgba(243,235,224,0.14) var(--p, 0%));
-  }
-  input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 16px; height: 16px; border-radius: 50%;
-    background: var(--fg);
-    margin-top: -6px;
-    border: none;
-  }
-
-  .transport {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr;
-    gap: 8px;
-    margin: 18px 0 10px;
-  }
-  .transport button {
-    min-height: 56px;
-    font-size: 0.92rem;
-  }
-  .transport .play {
-    background: var(--fg);
-    color: #120f0c;
-    border-color: transparent;
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 1.05rem;
-    letter-spacing: 0.02em;
-  }
-  .skip-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin-bottom: 18px;
-  }
-  .skip-row button { min-height: 46px; color: var(--muted); }
-
-  .vol {
-    display: grid;
-    grid-template-columns: 56px 1fr 56px 56px;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 16px;
-  }
-  .vol button { min-height: 48px; }
-  .vol .readout {
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    font-size: 0.95rem;
-    color: var(--muted);
-  }
-
-  .section {
-    margin-top: 8px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-  }
-  .section h2 {
-    margin: 0 0 10px;
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .row {
-    display: flex; flex-wrap: wrap; gap: 8px;
-    margin-bottom: 10px;
-  }
-  .tracks { display: flex; flex-direction: column; gap: 6px; }
-  .empty {
-    color: #6f675d;
-    font-size: 0.85rem;
-    padding: 4px 0 8px;
-  }
-  .hint {
-    margin-top: 18px;
-    text-align: center;
-    color: #6a6258;
-    font-size: 0.75rem;
-  }
-  .err {
-    color: var(--danger);
-    font-size: 0.85rem;
-    min-height: 1.2em;
-  }
-</style>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/components.css">
 </head>
 <body>
-  <div class="shell">
-    <div class="pair-panel" id="pair">
-      <h1 class="brand">Cinema<span>Link</span></h1>
-      <p class="lede">Control the Mac player from this phone. Video stays on the TV.</p>
-      <input class="field" id="tokenInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pairing token from Mac Settings">
-      <button class="amber" id="pairBtn">Connect</button>
-      <div class="err" id="pairStatus"></div>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 14a5 5 0 0 0 7.07 0l1.41-1.41a5 5 0 0 0-7.07-7.07L10 7"/>
+    <path d="M14 10a5 5 0 0 0-7.07 0L5.5 11.43a5 5 0 0 0 7.07 7.07L14 17"/>
+  </symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm7 0h3a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></symbol>
+  <symbol id="i-skip-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></symbol>
+  <symbol id="i-skip-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></symbol>
+  <symbol id="i-back-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4-4 4-4"/><path d="M5 10h8a5 5 0 1 1 0 10H9"/><text x="11" y="16.5" font-size="7" font-family="-apple-system,system-ui,sans-serif" font-weight="700" fill="currentColor" stroke="none">10</text></symbol>
+  <symbol id="i-fwd-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l4-4-4-4"/><path d="M19 10H11a5 5 0 1 0 0 10h4"/><text x="7.5" y="16.5" font-size="7" font-family="-apple-system,system-ui,sans-serif" font-weight="700" fill="currentColor" stroke="none">10</text></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-vol-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><polyline points="21 3 21 9 15 9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-captions" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M13 15h4M7 11h2M12 11h5"/></symbol>
+</svg>
+
+<div class="pair-root" id="pair">
+  <div class="pair-card">
+    <div class="pair-card__brand">
+      <svg aria-hidden="true"><use href="#i-link"/></svg>
+      <span>CinemaLink</span>
     </div>
-
-    <div class="remote" id="remote">
-      <h1 class="brand">Cinema<span>Link</span></h1>
-      <div class="conn" id="conn"><i></i><span id="connText">Connecting…</span></div>
-
-      <div class="now">
-        <div class="title" id="title">Nothing playing</div>
-        <div class="meta" id="meta"></div>
-        <div class="signal" id="signal"></div>
-      </div>
-
-      <div class="scrub">
-        <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
-        <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Seek">
-      </div>
-
-      <div class="transport">
-        <button type="button" id="prev" aria-label="Previous">Prev</button>
-        <button type="button" data-delta="-10" aria-label="Back 10 seconds">−10</button>
-        <button type="button" class="play" id="playPause">Play</button>
-        <button type="button" data-delta="10" aria-label="Forward 10 seconds">+10</button>
-        <button type="button" id="next" aria-label="Next">Next</button>
-      </div>
-      <div class="skip-row">
-        <button type="button" data-delta="-30">−30</button>
-        <button type="button" data-delta="-5">−5</button>
-        <button type="button" data-delta="5">+5</button>
-        <button type="button" data-delta="30">+30</button>
-      </div>
-
-      <div class="vol">
-        <button type="button" id="volDown" aria-label="Volume down">−</button>
-        <div class="readout" id="volRead">100%</div>
-        <button type="button" id="volUp" aria-label="Volume up">+</button>
-        <button type="button" id="mute" aria-label="Mute">Mute</button>
-      </div>
-
-      <div class="section">
-        <h2>Speed</h2>
-        <div class="row" id="speeds">
-          <button type="button" class="chip" data-speed="0.75">0.75×</button>
-          <button type="button" class="chip" data-speed="1">1×</button>
-          <button type="button" class="chip" data-speed="1.25">1.25×</button>
-          <button type="button" class="chip" data-speed="1.5">1.5×</button>
-          <button type="button" class="chip" data-speed="2">2×</button>
-        </div>
-        <div class="row">
-          <button type="button" class="ghost" id="fullscreen">Fullscreen</button>
-          <button type="button" class="ghost" id="stop">Stop</button>
-        </div>
-      </div>
-
-      <div class="section">
-        <h2>Audio</h2>
-        <div class="row">
-          <button type="button" class="chip" id="cycleAudio">Cycle</button>
-          <button type="button" class="chip" data-adelay="-0.1">Delay −</button>
-          <button type="button" class="chip" data-adelay="0.1">Delay +</button>
-        </div>
-        <div class="tracks" id="audioTracks"><div class="empty">No audio tracks yet</div></div>
-      </div>
-
-      <div class="section">
-        <h2>Subtitles</h2>
-        <div class="row">
-          <button type="button" class="chip" id="cycleSub">Cycle</button>
-          <button type="button" class="chip" id="subOff">Off</button>
-          <button type="button" class="chip" data-sdelay="-0.1">Delay −</button>
-          <button type="button" class="chip" data-sdelay="0.1">Delay +</button>
-        </div>
-        <div class="tracks" id="subTracks"><div class="empty">No subtitle tracks yet</div></div>
-      </div>
-
-      <p class="hint">Local Wi‑Fi only · video stays on the Mac</p>
-      <div class="err" id="status"></div>
+    <p class="pair-card__lede">Control the Mac player from this device. Video stays on the TV.</p>
+    <label class="label" for="tokenInput">Token</label>
+    <input class="field" id="tokenInput" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Pairing token from Mac Settings">
+    <div class="inline-alert" id="pairAlert" role="alert">
+      <div class="inline-alert__inner"><div class="inline-alert__body"><svg aria-hidden="true"><use href="#i-alert"/></svg><span id="pairStatus"></span></div></div>
+    </div>
+    <div class="pair-card__actions">
+      <button type="button" class="btn btn--filled btn--block" id="pairBtn">
+        <span class="spinner" id="pairSpinner" hidden></span>
+        <span>Connect</span>
+      </button>
     </div>
   </div>
+</div>
+
+<div class="remote-root" id="remote">
+  <div class="app-root">
+    <div class="remote-layout">
+      <header class="header">
+        <div class="header__brand">
+          <svg aria-hidden="true"><use href="#i-link"/></svg>
+          <span>CinemaLink</span>
+        </div>
+        <div class="status-pill" id="conn" role="status" aria-live="polite">
+          <i class="status-pill__dot" id="connDot"></i>
+          <span id="connText">Connecting…</span>
+        </div>
+      </header>
+
+      <div class="pane-left">
+        <section class="surface surface--player" aria-label="Player">
+          <div class="now">
+            <h1 class="now__title" id="title">Nothing playing</h1>
+            <p class="now__meta is-hidden" id="meta"></p>
+            <div class="now__chips" id="signal"></div>
+          </div>
+
+          <div class="timeline" id="timeline">
+            <div class="timeline__hit" id="scrubHit">
+              <input class="timeline__range" type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Seek">
+            </div>
+            <div class="timeline__times tabular">
+              <span id="pos">0:00</span>
+              <span id="dur">0:00</span>
+            </div>
+          </div>
+
+          <div class="player-actions">
+            <div class="transport" id="transport">
+              <button type="button" class="icon-btn icon-btn--ghost" id="prev" aria-label="Previous">
+                <svg aria-hidden="true"><use href="#i-skip-back"/></svg>
+              </button>
+              <button type="button" class="icon-btn icon-btn--sunken" data-delta="-10" aria-label="Back 10 seconds">
+                <svg aria-hidden="true"><use href="#i-back-10"/></svg>
+              </button>
+              <button type="button" class="play-btn" id="playPause" aria-label="Play" aria-pressed="false">
+                <span class="icon-layer is-active" data-icon="play"><svg aria-hidden="true"><use href="#i-play"/></svg></span>
+                <span class="icon-layer" data-icon="pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></span>
+              </button>
+              <button type="button" class="icon-btn icon-btn--sunken" data-delta="10" aria-label="Forward 10 seconds">
+                <svg aria-hidden="true"><use href="#i-fwd-10"/></svg>
+              </button>
+              <button type="button" class="icon-btn icon-btn--ghost" id="next" aria-label="Next">
+                <svg aria-hidden="true"><use href="#i-skip-forward"/></svg>
+              </button>
+            </div>
+
+            <div class="skip-row" id="skipRow">
+              <button type="button" class="skip-btn" data-delta="-30" aria-label="Back 30 seconds">−30s</button>
+              <button type="button" class="skip-btn" data-delta="-5" aria-label="Back 5 seconds">−5s</button>
+              <button type="button" class="skip-btn" data-delta="5" aria-label="Forward 5 seconds">+5s</button>
+              <button type="button" class="skip-btn" data-delta="30" aria-label="Forward 30 seconds">+30s</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="pane-right">
+        <section class="surface surface--controls" aria-label="Controls">
+          <div class="controls-block">
+            <div class="volume" id="volumeBlock">
+              <button type="button" class="icon-btn icon-btn--outlined" id="mute" aria-label="Mute" aria-pressed="false">
+                <svg data-vol-icon="on" aria-hidden="true"><use href="#i-vol"/></svg>
+                <svg data-vol-icon="off" hidden aria-hidden="true"><use href="#i-vol-x"/></svg>
+              </button>
+              <button type="button" class="icon-btn icon-btn--outlined" id="volDown" aria-label="Volume down 5 percent">
+                <svg aria-hidden="true"><use href="#i-minus"/></svg>
+              </button>
+              <div class="volume__readout">
+                <p class="volume__caption" id="volCaption">Volume</p>
+                <p class="volume__value tabular" id="volRead">100%</p>
+                <div class="volume__bar" aria-hidden="true"><span id="volBar"></span></div>
+              </div>
+              <button type="button" class="icon-btn icon-btn--outlined" id="volUp" aria-label="Volume up 5 percent">
+                <svg aria-hidden="true"><use href="#i-plus"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="controls-block">
+            <h2 class="section-label">Speed</h2>
+            <div class="seg" id="speeds" role="radiogroup" aria-label="Playback speed">
+              <div class="seg__pill" aria-hidden="true"></div>
+              <button type="button" class="seg__btn" role="radio" data-speed="0.75" aria-checked="false">0.75×</button>
+              <button type="button" class="seg__btn" role="radio" data-speed="1" aria-checked="false">1×</button>
+              <button type="button" class="seg__btn" role="radio" data-speed="1.25" aria-checked="false">1.25×</button>
+              <button type="button" class="seg__btn" role="radio" data-speed="1.5" aria-checked="false">1.5×</button>
+              <button type="button" class="seg__btn" role="radio" data-speed="2" aria-checked="false">2×</button>
+            </div>
+          </div>
+
+          <div class="controls-block">
+            <div class="actions-row">
+              <button type="button" class="btn btn--outlined" id="fullscreen">
+                <svg aria-hidden="true"><use href="#i-maximize"/></svg>
+                <span>Fullscreen</span>
+              </button>
+              <button type="button" class="btn btn--danger" id="stop">
+                <svg aria-hidden="true"><use href="#i-square"/></svg>
+                <span>Stop</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div class="tracks-grid">
+          <section class="surface surface--tracks track-section" aria-label="Audio">
+            <div class="track-section__head">
+              <svg aria-hidden="true"><use href="#i-audio"/></svg>
+              <div>
+                <h2 class="track-section__title">Audio</h2>
+                <p class="track-section__active" id="audioActive"></p>
+              </div>
+            </div>
+            <div class="track-actions">
+              <div class="track-actions__left">
+                <button type="button" class="btn btn--outlined" id="cycleAudio" aria-label="Cycle audio track">
+                  <svg aria-hidden="true"><use href="#i-refresh"/></svg>
+                  <span>Cycle</span>
+                </button>
+              </div>
+              <div class="stepper" aria-label="Audio delay">
+                <button type="button" class="icon-btn icon-btn--outlined" data-adelay="-0.1" aria-label="Audio delay minus 0.1 seconds">
+                  <svg aria-hidden="true"><use href="#i-minus"/></svg>
+                </button>
+                <div class="stepper__meta">
+                  <span class="stepper__caption">Delay</span>
+                  <span class="stepper__value tabular" id="audioDelayRead">0.0s</span>
+                </div>
+                <button type="button" class="icon-btn icon-btn--outlined" data-adelay="0.1" aria-label="Audio delay plus 0.1 seconds">
+                  <svg aria-hidden="true"><use href="#i-plus"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="disclosure" id="audioDisclosure">
+              <button type="button" class="disclosure__toggle" id="audioDisclosureBtn" aria-expanded="false" aria-controls="audioTracks">
+                <span>Choose track <span class="disclosure__badge tabular" id="audioCount">0</span></span>
+                <svg class="disclosure__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </button>
+              <div class="disclosure__panel">
+                <div class="disclosure__panel-inner">
+                  <div class="track-list" id="audioTracks" role="radiogroup" aria-label="Audio tracks"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="surface surface--tracks track-section" aria-label="Subtitles">
+            <div class="track-section__head">
+              <svg aria-hidden="true"><use href="#i-captions"/></svg>
+              <div>
+                <h2 class="track-section__title">Subtitles</h2>
+                <p class="track-section__active" id="subActive"></p>
+              </div>
+            </div>
+            <div class="track-actions">
+              <div class="track-actions__left">
+                <button type="button" class="btn btn--outlined" id="cycleSub" aria-label="Cycle subtitle track">
+                  <svg aria-hidden="true"><use href="#i-refresh"/></svg>
+                  <span>Cycle</span>
+                </button>
+                <button type="button" class="btn btn--outlined" id="subOff" aria-label="Turn subtitles off" aria-pressed="false">Off</button>
+              </div>
+              <div class="stepper" aria-label="Subtitle delay">
+                <button type="button" class="icon-btn icon-btn--outlined" data-sdelay="-0.1" aria-label="Subtitle delay minus 0.1 seconds">
+                  <svg aria-hidden="true"><use href="#i-minus"/></svg>
+                </button>
+                <div class="stepper__meta">
+                  <span class="stepper__caption">Delay</span>
+                  <span class="stepper__value tabular" id="subDelayRead">0.0s</span>
+                </div>
+                <button type="button" class="icon-btn icon-btn--outlined" data-sdelay="0.1" aria-label="Subtitle delay plus 0.1 seconds">
+                  <svg aria-hidden="true"><use href="#i-plus"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="disclosure" id="subDisclosure">
+              <button type="button" class="disclosure__toggle" id="subDisclosureBtn" aria-expanded="false" aria-controls="subTracks">
+                <span>Choose track <span class="disclosure__badge tabular" id="subCount">0</span></span>
+                <svg class="disclosure__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </button>
+              <div class="disclosure__panel">
+                <div class="disclosure__panel-inner">
+                  <div class="track-list" id="subTracks" role="radiogroup" aria-label="Subtitle tracks"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div class="inline-alert" id="statusAlert" role="alert">
+          <div class="inline-alert__inner"><div class="inline-alert__body"><svg aria-hidden="true"><use href="#i-alert"/></svg><span id="status"></span></div></div>
+        </div>
+        <p class="footer__hint">
+          <svg aria-hidden="true"><use href="#i-wifi"/></svg>
+          <span>Local Wi‑Fi only · video stays on the Mac</span>
+        </p>
+      </footer>
+    </div>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -396,21 +283,26 @@ enum CinemaLinkRemotePage {
   let token = localStorage.getItem("cinemalinkToken") || params.get("token") || "";
   let ws = null;
   let scrubbing = false;
+  let connState = "connecting";
   let status = {
     paused: true, idle: true, position: 0, duration: 0, title: "",
     artist: null, album: null, volume: 100, muted: false, speed: 1,
     hasVideo: false, audioInfo: "", videoInfo: "",
-    subDelay: 0, audioDelay: 0, audioTracks: [], subtitleTracks: []
+    subDelay: 0, audioDelay: 0, audioTracks: [], subtitleTracks: [],
+    selectedSubtitleId: null
   };
 
   const $ = (id) => document.getElementById(id);
   const pair = $("pair"), remote = $("remote"), tokenInput = $("tokenInput");
   const title = $("title"), meta = $("meta"), signal = $("signal");
-  const pos = $("pos"), dur = $("dur"), scrub = $("scrub");
-  const playPause = $("playPause"), conn = $("conn"), connText = $("connText");
-  const volRead = $("volRead"), muteBtn = $("mute");
+  const pos = $("pos"), dur = $("dur"), scrub = $("scrub"), scrubHit = $("scrubHit");
+  const playPause = $("playPause"), conn = $("conn"), connText = $("connText"), connDot = $("connDot");
+  const volRead = $("volRead"), muteBtn = $("mute"), volumeBlock = $("volumeBlock");
   const audioTracksEl = $("audioTracks"), subTracksEl = $("subTracks");
-  const statusEl = $("status");
+  const statusEl = $("status"), pairStatus = $("pairStatus");
+  const pairAlert = $("pairAlert"), statusAlert = $("statusAlert");
+  const speeds = $("speeds");
+  const SPEED_OPTS = [0.75, 1, 1.25, 1.5, 2];
 
   function clock(s) {
     s = Math.max(0, Math.floor(s || 0));
@@ -419,23 +311,78 @@ enum CinemaLinkRemotePage {
     return m + ":" + String(sec).padStart(2,"0");
   }
 
-  function nearestSpeed(v) {
-    const opts = [0.75, 1, 1.25, 1.5, 2];
-    return opts.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a, 1);
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  function formatDelay(v) {
+    const n = Number(v) || 0;
+    const sign = n > 0 ? "+" : "";
+    return sign + n.toFixed(1) + "s";
+  }
+
+  function setAlert(alertEl, textEl, msg) {
+    textEl.textContent = msg || "";
+    alertEl.classList.toggle("is-visible", !!(msg && String(msg).trim()));
+  }
+
+  function setConn(text, kind, errMsg) {
+    connText.textContent = text;
+    conn.classList.remove("is-connected", "is-connecting", "is-disconnected");
+    connDot.classList.remove("is-pulse");
+    const k = kind || "connecting";
+    connState = k;
+    conn.classList.add("is-" + k);
+    if (k === "connecting") connDot.classList.add("is-pulse");
+    remote.classList.toggle("is-inert", k !== "connected");
+    setAlert(statusAlert, statusEl, errMsg || "");
+  }
+
+  function isWide() {
+    return window.matchMedia("(min-width: 1024px)").matches;
+  }
+
+  function syncDisclosureDefaults() {
+    const wide = isWide();
+    ["audioDisclosure", "subDisclosure"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      // Wide: expanded by default. Compact/Regular: collapsed unless user opened.
+      if (wide && !el.dataset.userToggled) {
+        el.classList.add("is-open");
+        const btn = el.querySelector(".disclosure__toggle");
+        if (btn) btn.setAttribute("aria-expanded", "true");
+      }
+    });
+  }
+
+  function bindDisclosure(disclosureId, btnId) {
+    const el = $(disclosureId), btn = $(btnId);
+    btn.addEventListener("click", () => {
+      el.dataset.userToggled = "1";
+      const open = !el.classList.contains("is-open");
+      el.classList.toggle("is-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
   }
 
   function renderTracks(el, tracks, kind) {
     if (!tracks || !tracks.length) {
-      el.innerHTML = '<div class="empty">No ' + kind + ' tracks yet</div>';
+      el.innerHTML = '<p class="track-empty">No ' + kind + ' tracks yet</p>';
       return;
     }
     el.innerHTML = "";
     tracks.forEach((t) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "track" + (t.selected ? " on" : "");
-      b.innerHTML = escapeHtml(t.title || ("Track " + t.id))
-        + (t.lang ? "<small>" + escapeHtml(String(t.lang).toUpperCase()) + "</small>" : "");
+      b.className = "track-row" + (t.selected ? " is-selected" : "");
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", t.selected ? "true" : "false");
+      b.innerHTML = '<span class="track-row__label">' + escapeHtml(t.title || ("Track " + t.id)) +
+        (t.lang ? " · " + escapeHtml(String(t.lang).toUpperCase()) : "") +
+        '</span><span class="track-row__check" aria-hidden="true"><svg><use href="#i-check"></use></svg></span>';
       b.onclick = () => send({
         op: kind === "audio" ? "selectAudio" : "selectSubtitle",
         trackId: t.id
@@ -444,50 +391,83 @@ enum CinemaLinkRemotePage {
     });
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({
-      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-    }[c]));
+  function renderChips() {
+    signal.innerHTML = "";
+    const add = (text, emphasis) => {
+      if (!text) return;
+      const span = document.createElement("span");
+      span.className = "chip" + (emphasis ? " chip--emphasis" : "");
+      span.textContent = text;
+      signal.appendChild(span);
+    };
+    add(status.videoInfo);
+    add(status.audioInfo);
+    if (status.subDelay) add("Sub " + formatDelay(status.subDelay), true);
+    if (status.audioDelay) add("Audio " + formatDelay(status.audioDelay), true);
   }
 
   function render() {
+    const empty = !!status.idle && !status.title;
     title.textContent = status.title || (status.idle ? "Nothing playing" : "Playing");
-    meta.textContent = [status.artist, status.album].filter(Boolean).join(" · ");
-    const bits = [];
-    if (status.videoInfo) bits.push(status.videoInfo);
-    if (status.audioInfo) bits.push(status.audioInfo);
-    if (status.subDelay) bits.push("Sub " + (status.subDelay > 0 ? "+" : "") + status.subDelay.toFixed(1) + "s");
-    if (status.audioDelay) bits.push("Audio " + (status.audioDelay > 0 ? "+" : "") + status.audioDelay.toFixed(1) + "s");
-    signal.textContent = bits.join("  ·  ");
+    title.classList.toggle("is-empty", empty || (!status.title && status.idle));
 
-    pos.textContent = clock(status.position);
-    dur.textContent = clock(status.duration);
-    playPause.textContent = status.paused ? "Play" : "Pause";
+    const metaText = [status.artist, status.album].filter(Boolean).join(" · ");
+    meta.textContent = metaText;
+    meta.classList.toggle("is-hidden", !metaText);
 
-    const pct = status.duration > 0 ? (status.position / status.duration) * 100 : 0;
-    scrub.style.setProperty("--p", pct + "%");
-    if (!scrubbing && status.duration > 0) {
-      scrub.value = Math.round((status.position / status.duration) * 1000);
+    renderChips();
+
+    if (!scrubbing) {
+      pos.textContent = clock(status.position);
+      const pct = status.duration > 0 ? (status.position / status.duration) * 100 : 0;
+      scrub.style.setProperty("--progress", pct + "%");
+      document.documentElement.style.setProperty("--progress", pct + "%");
+      if (status.duration > 0) scrub.value = Math.round((status.position / status.duration) * 1000);
+      scrub.setAttribute("aria-valuetext", clock(status.position) + " of " + clock(status.duration));
     }
+    dur.textContent = clock(status.duration);
+
+    const playing = !status.paused;
+    playPause.setAttribute("aria-label", playing ? "Pause" : "Play");
+    playPause.setAttribute("aria-pressed", playing ? "true" : "false");
+    playPause.querySelector('[data-icon="play"]').classList.toggle("is-active", !playing);
+    playPause.querySelector('[data-icon="pause"]').classList.toggle("is-active", playing);
 
     volRead.textContent = Math.round(status.volume) + "%";
-    muteBtn.textContent = status.muted ? "Unmute" : "Mute";
-    muteBtn.classList.toggle("on", !!status.muted);
+    volumeBlock.style.setProperty("--vol", Math.max(0, Math.min(100, status.volume)) + "%");
+    volumeBlock.classList.toggle("is-muted", !!status.muted);
+    $("volCaption").textContent = status.muted ? "Muted" : "Volume";
+    muteBtn.setAttribute("aria-label", status.muted ? "Unmute" : "Mute");
+    muteBtn.setAttribute("aria-pressed", status.muted ? "true" : "false");
+    muteBtn.querySelector('[data-vol-icon="on"]').hidden = !!status.muted;
+    muteBtn.querySelector('[data-vol-icon="off"]').hidden = !status.muted;
 
-    const ns = nearestSpeed(status.speed || 1);
-    document.querySelectorAll("#speeds [data-speed]").forEach((b) => {
-      b.classList.toggle("on", Number(b.dataset.speed) === ns);
+    const exact = SPEED_OPTS.findIndex((v) => Math.abs(v - (status.speed || 1)) < 0.001);
+    speeds.classList.toggle("has-selection", exact >= 0);
+    if (exact >= 0) document.documentElement.style.setProperty("--speed-i", String(exact));
+    speeds.querySelectorAll("[data-speed]").forEach((b) => {
+      const on = exact >= 0 && Number(b.dataset.speed) === SPEED_OPTS[exact];
+      b.setAttribute("aria-checked", on ? "true" : "false");
     });
+
+    $("audioDelayRead").textContent = formatDelay(status.audioDelay);
+    $("subDelayRead").textContent = formatDelay(status.subDelay);
+
+    const audioSel = (status.audioTracks || []).find((t) => t.selected);
+    const subSel = (status.subtitleTracks || []).find((t) => t.selected);
+    $("audioActive").textContent = audioSel ? (audioSel.title || ("Track " + audioSel.id)) : "";
+    $("subActive").textContent = subSel ? (subSel.title || ("Track " + subSel.id)) : "";
+    $("audioCount").textContent = String((status.audioTracks || []).length);
+    $("subCount").textContent = String((status.subtitleTracks || []).length);
+
+    const subsOff = !(status.subtitleTracks || []).some((t) => t.selected);
+    $("subOff").setAttribute("aria-pressed", subsOff ? "true" : "false");
+    $("subOff").classList.toggle("is-pressed", subsOff);
+
+    remote.classList.toggle("is-idle", !!status.idle);
 
     renderTracks(audioTracksEl, status.audioTracks, "audio");
     renderTracks(subTracksEl, status.subtitleTracks, "subtitle");
-  }
-
-  function setConn(text, bad) {
-    connText.textContent = text;
-    conn.classList.toggle("live", !bad && text.toLowerCase().includes("connected"));
-    conn.classList.toggle("bad", !!bad);
-    statusEl.textContent = bad ? (typeof bad === "string" ? bad : "") : "";
   }
 
   function send(obj) {
@@ -497,38 +477,56 @@ enum CinemaLinkRemotePage {
   function connect() {
     if (!token) { showPair("Enter the pairing token from the Mac."); return; }
     localStorage.setItem("cinemalinkToken", token);
-    pair.classList.remove("show");
-    remote.classList.add("show");
-    setConn("Connecting…");
+    pair.classList.remove("is-visible");
+    remote.classList.add("is-visible");
+    $("pairSpinner").hidden = false;
+    $("pairBtn").disabled = true;
+    setConn("Connecting…", "connecting");
 
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
     const url = proto + "//" + location.host + "/ws?token=" + encodeURIComponent(token);
     if (ws) try { ws.close(); } catch (_) {}
     ws = new WebSocket(url);
-    ws.onopen = () => setConn("Connected · same Wi‑Fi");
-    ws.onclose = () => setConn("Disconnected", "Reconnect from Play, or re-pair.");
-    ws.onerror = () => setConn("Connection error", "Check Wi‑Fi and the pairing token.");
+    ws.onopen = () => {
+      $("pairSpinner").hidden = true;
+      $("pairBtn").disabled = false;
+      setConn("Connected", "connected");
+    };
+    ws.onclose = () => {
+      $("pairSpinner").hidden = true;
+      $("pairBtn").disabled = false;
+      setConn("Disconnected", "disconnected", "Reconnect from Play, or re-pair.");
+    };
+    ws.onerror = () => {
+      $("pairSpinner").hidden = true;
+      $("pairBtn").disabled = false;
+      setConn("Disconnected", "disconnected", "Check Wi‑Fi and the pairing token.");
+    };
     ws.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data);
         if (msg.type === "status") { status = Object.assign(status, msg); render(); }
-        else if (msg.type === "error") setConn("Connected · same Wi‑Fi", msg.message || "Error");
+        else if (msg.type === "error") setConn("Connected", "connected", msg.message || "Error");
       } catch (_) {}
     };
   }
 
   function showPair(msg) {
-    remote.classList.remove("show");
-    pair.classList.add("show");
+    remote.classList.remove("is-visible");
+    pair.classList.add("is-visible");
     tokenInput.value = token;
-    $("pairStatus").textContent = msg || "";
+    setAlert(pairAlert, pairStatus, msg || "");
   }
 
   $("pairBtn").onclick = () => {
     token = tokenInput.value.trim();
-    if (!token) { $("pairStatus").textContent = "Token required."; return; }
+    if (!token) { setAlert(pairAlert, pairStatus, "Token required."); return; }
+    setAlert(pairAlert, pairStatus, "");
     connect();
   };
+  tokenInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("pairBtn").click();
+  });
 
   playPause.onclick = () => {
     if (!ws || ws.readyState !== 1) { connect(); return; }
@@ -558,9 +556,18 @@ enum CinemaLinkRemotePage {
     btn.onclick = () => send({ op: "audioDelayBy", delta: Number(btn.dataset.adelay) });
   });
 
-  scrub.addEventListener("pointerdown", () => { scrubbing = true; });
+  bindDisclosure("audioDisclosure", "audioDisclosureBtn");
+  bindDisclosure("subDisclosure", "subDisclosureBtn");
+  syncDisclosureDefaults();
+  window.addEventListener("resize", syncDisclosureDefaults);
+
+  scrub.addEventListener("pointerdown", () => {
+    scrubbing = true;
+    scrubHit.classList.add("is-dragging");
+  });
   const commitScrub = () => {
     scrubbing = false;
+    scrubHit.classList.remove("is-dragging");
     if (status.duration > 0) {
       send({ op: "seek", position: (Number(scrub.value) / 1000) * status.duration });
     }
@@ -568,11 +575,11 @@ enum CinemaLinkRemotePage {
   scrub.addEventListener("pointerup", commitScrub);
   scrub.addEventListener("change", commitScrub);
   scrub.addEventListener("input", () => {
+    // Preview only while dragging — do not seek on every input tick.
     const pct = (Number(scrub.value) / 1000) * 100;
-    scrub.style.setProperty("--p", pct + "%");
-    if (status.duration > 0) {
-      pos.textContent = clock((Number(scrub.value) / 1000) * status.duration);
-    }
+    scrub.style.setProperty("--progress", pct + "%");
+    document.documentElement.style.setProperty("--progress", pct + "%");
+    if (status.duration > 0) pos.textContent = clock((Number(scrub.value) / 1000) * status.duration);
   });
 
   if (token) connect(); else showPair();
