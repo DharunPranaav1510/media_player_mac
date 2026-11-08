@@ -52,8 +52,10 @@ final class MPVController {
         let d = UserDefaults.standard
         set("audio-exclusive", d.bool(forKey: "audioExclusive") ? "yes" : "no")
         set("coreaudio-change-physical-format", d.bool(forKey: "matchSampleRate") ? "yes" : "no")
-        set("terminal", "no")
-        set("msg-level", "all=warn")
+        // MPM_MPV_LOG=1 streams verbose mpv logs to stderr for debugging.
+        let verbose = ProcessInfo.processInfo.environment["MPM_MPV_LOG"] != nil
+        set("terminal", verbose ? "yes" : "no")
+        set("msg-level", verbose ? "all=v" : "all=warn")
         guard mpv_initialize(h) >= 0 else { fatalError("mpv_initialize failed") }
     }
 
@@ -199,6 +201,9 @@ final class MPVController {
 
     func render(width: Int32, height: Int32) {
         guard let ctx = renderContext else { return }
+        // libmpv only hands over new frames after the update callback is acknowledged with this call;
+        // skipping it leaves the video stalled on a blank surface while audio keeps playing.
+        _ = mpv_render_context_update(ctx)
         var fbo = mpv_opengl_fbo(fbo: 0, w: width, h: height, internal_format: 0)
         var flip: Int32 = 1
         withUnsafeMutablePointer(to: &fbo) { fboPtr in

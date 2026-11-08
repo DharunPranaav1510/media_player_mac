@@ -107,6 +107,7 @@ final class AppModel: ObservableObject {
         installKeyMonitor()
         if let saved = UserDefaults.standard.array(forKey: "eqGains") as? [Double], saved.count == 10 { eqGains = saved }
         applyEQ()
+        CinemaLinkController.shared.attach(model: self)
     }
 
     // MARK: Event handling (main queue)
@@ -182,8 +183,10 @@ final class AppModel: ObservableObject {
     private func videoModeCheck() {
         guard !isIdle || currentItem != nil else { return }
         if hasVideo {
-            if !isVideoMode { withAnimation(.easeInOut(duration: 0.25)) { isVideoMode = true } }
-            pokeOSD()
+            if !isVideoMode {
+                withAnimation(.easeInOut(duration: 0.25)) { isVideoMode = true }
+                pokeOSD()
+            }
         } else if isVideoMode, currentItem != nil, !tracks.isEmpty {
             withAnimation(.easeInOut(duration: 0.25)) { isVideoMode = false }
         }
@@ -463,6 +466,7 @@ final class AppModel: ObservableObject {
 
     func shutdown() {
         saveResume()
+        CinemaLinkController.shared.stop()
         mpv.shutdown()
     }
 

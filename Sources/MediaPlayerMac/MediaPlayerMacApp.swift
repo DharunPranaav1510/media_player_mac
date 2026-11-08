@@ -32,7 +32,91 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        if ProcessInfo.processInfo.environment["MPM_CINEMALINK_SMOKE"] != nil {
+            runCinemaLinkSmoke()
+            return
+        }
         if let path = ProcessInfo.processInfo.environment["MPM_SELFTEST"] { runSelfTest(path: path) }
+    }
+
+    /// CI hook: `MPM_CINEMALINK_SMOKE=1` starts the LAN control server, pairs over HTTP, issues play via
+    /// `/api/command`, and exits (0 = pass). Does not require a media file.
+    private func runCinemaLinkSmoke() {
+        // Ensure AppModel (and CinemaLink attach) exists before starting the server.
+        _ = AppModel.shared
+        // Use a high port so smoke tests do not clash with a running player.
+        CinemaLinkAuth.port = 18787
+        let token = CinemaLinkAuth.regenerateToken()
+        CinemaLinkController.shared.start()
+        // Work off the main thread so URLSession + main-queue command handlers can run.
+        DispatchQueue.global(qos: .userInitiated).async {
+            Thread.sleep(forTimeInterval: 0.5)
+            var ok = false
+            var detail = ""
+            defer {
+                print("CINEMALINK_SMOKE \(ok ? "OK" : "FAIL") \(detail)")
+                fflush(stdout)
+                DispatchQueue.main.sync {
+                    CinemaLinkController.shared.stop(disable: true)
+                    AppModel.shared.shutdown()
+                }
+                exit(ok ? 0 : 1)
+            }
+            let running = DispatchQueue.main.sync { CinemaLinkController.shared.isRunning }
+            let err = DispatchQueue.main.sync { CinemaLinkController.shared.lastError }
+            guard running else {
+                detail = "server_not_running error=\(err ?? "none")"
+                return
+            }
+            let base = "http://127.0.0.1:18787"
+            guard let healthURL = URL(string: "\(base)/api/health"),
+                  let healthData = try? Data(contentsOf: healthURL),
+                  let health = String(data: healthData, encoding: .utf8),
+                  health.contains("cinemalink") else {
+                detail = "health_failed"
+                return
+            }
+            var pairReq = URLRequest(url: URL(string: "\(base)/api/pair")!)
+            pairReq.httpMethod = "POST"
+            pairReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            pairReq.httpBody = Data(#"{"token":"\#(token)"}"#.utf8)
+            let pairSem = DispatchSemaphore(value: 0)
+            var pairOK = false
+            URLSession.shared.dataTask(with: pairReq) { data, resp, _ in
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
+                let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                pairOK = code == 200 && body.contains("accessToken")
+                pairSem.signal()
+            }.resume()
+            _ = pairSem.wait(timeout: .now() + 3)
+            guard pairOK else {
+                detail = "pair_failed"
+                return
+            }
+            var cmdReq = URLRequest(url: URL(string: "\(base)/api/command?token=\(token)")!)
+            cmdReq.httpMethod = "POST"
+            cmdReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            cmdReq.httpBody = Data(#"{"op":"play"}"#.utf8)
+            let cmdSem = DispatchSemaphore(value: 0)
+            var cmdOK = false
+            URLSession.shared.dataTask(with: cmdReq) { _, resp, _ in
+                cmdOK = (resp as? HTTPURLResponse)?.statusCode == 200
+                cmdSem.signal()
+            }.resume()
+            _ = cmdSem.wait(timeout: .now() + 3)
+            Thread.sleep(forTimeInterval: 0.3)
+            let applied = DispatchQueue.main.sync { CinemaLinkController.shared.lastAppliedOp }
+            guard cmdOK else {
+                detail = "command_http_failed"
+                return
+            }
+            guard applied == .play else {
+                detail = "command_not_applied last=\(String(describing: applied))"
+                return
+            }
+            ok = true
+            detail = "port=18787 health=ok pair=ok command=play"
+        }
     }
 
     /// CI hook: `MPM_SELFTEST=/path/to/media` plays the file through the real engine, checks that playback

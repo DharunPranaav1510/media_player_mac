@@ -15,6 +15,12 @@
     <key>NSHighResolutionCapable</key><true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>CinemaLink lets iPhone and iPad remotes on your Wi‑Fi control playback. Video stays on this Mac.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_http._tcp</string>
+    </array>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

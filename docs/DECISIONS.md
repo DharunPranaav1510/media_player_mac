@@ -13,7 +13,7 @@ Upstream libmpv's render API only supports OpenGL/software; gpu-next (best HDR/D
 `NSOpenGLView`. The `MPVVideoSurface` view is the seam where a second backend plugs in.
 
 **GL fence leak:** mpv 0.40/0.41's render API leaks one GL fence per frame (fixed upstream by f74adc4, unreleased).
-`mpvGetProcAddress` withholds `glFenceSync`, so mpv skips fencing. Remove once mpv ≥ 0.42 is the minimum.
+Withholding `glFenceSync` was tried and breaks mpv 0.41: it requires the function for GL 3.2 and fails render-context creation (blank video), so it is provided and the leak accepted until mpv ≥ 0.42.
 
 ## ADR-004: Library stored as JSON, not SQLite (yet)
 Fine to tens of thousands of tracks. Move to GRDB/SQLite (schema in the research report) before targeting 100k.
@@ -21,6 +21,11 @@ Fine to tens of thousands of tracks. Move to GRDB/SQLite (schema in the research
 ## ADR-005: Distribution
 Direct (Developer ID + notarisation + Sparkle), not the Mac App Store: GPL licensing and the sandbox conflict with
 sibling-file access, helper processes and exclusive audio.
+
+## ADR-006: CinemaLink control plane in-process (Swift + Network.framework)
+Phase 1 embeds the LAN HTTP/WebSocket server in the Mac app so commands call `AppModel` directly (no sidecar IPC).
+Protocol is JSON over HTTP/WS so a future Node/Python process or React PWA can speak the same language. Pairing is a
+local token (QR UI later). Bind to the LAN only; never stream video off the Mac.
 
 ## UI rules
 - Design tokens live in `UI/DesignTokens.swift`; no literal colours/sizes in views.

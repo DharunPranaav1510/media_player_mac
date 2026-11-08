@@ -4,6 +4,7 @@ import PlayerKit
 
 struct VideoPlayerView: View {
     @EnvironmentObject var model: AppModel
+    @State private var lastPointer: CGPoint?
 
     var body: some View {
         ZStack {
@@ -20,7 +21,11 @@ struct VideoPlayerView: View {
             }
         }
         .onContinuousHover { phase in
-            if case .active = phase { model.pokeOSD() }
+            // Only a real pointer move wakes the OSD; layout changes re-fire .active at the same spot.
+            if case .active(let p) = phase, p != lastPointer {
+                lastPointer = p
+                model.pokeOSD()
+            }
         }
         .onAppear { model.pokeOSD() }
         .animation(.easeOut(duration: 0.2), value: model.osdVisible)
@@ -94,7 +99,6 @@ struct VideoOSD: View {
         .background(alignment: .top) {
             LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom).frame(height: 120).allowsHitTesting(false)
         }
-        .onHover { _ in model.pokeOSD() }
     }
 
     private var chapterMenu: some View {
