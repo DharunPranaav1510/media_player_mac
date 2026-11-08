@@ -33,6 +33,7 @@ final class AppModel: ObservableObject {
     let clock = PlaybackClock()
     let library = LibraryStore()
     private let nowPlaying = NowPlayingCenter()
+    private let sleepGuard = IdleSleepGuard()
 
     // Navigation
     @Published var section: SidebarSection = .home
@@ -120,12 +121,17 @@ final class AppModel: ObservableObject {
             pendingStart = nil
             lyrics = loadLyrics()
             refreshNowPlaying()
+            updateSleepGuard()
         case .endFile(let reason, let error):
             // reason 4 = error
             if reason == 4 {
                 errorMessage = "Couldn't play \(currentItem?.title ?? "this file")" + (error != 0 ? " (mpv error \(error))" : "")
             }
-        case .startFile, .playbackRestart, .shutdown: break
+            updateSleepGuard()
+        case .startFile, .playbackRestart:
+            updateSleepGuard()
+        case .shutdown:
+            sleepGuard.setPlaying(false)
         }
     }
 
@@ -136,10 +142,13 @@ final class AppModel: ObservableObject {
         case "pause":
             isPaused = v.bool ?? true
             refreshNowPlaying()
+            updateSleepGuard()
         case "volume": volume = v.double ?? volume
         case "mute": isMuted = v.bool ?? false
         case "speed": speed = v.double ?? 1
-        case "idle-active": isIdle = v.bool ?? true
+        case "idle-active":
+            isIdle = v.bool ?? true
+            updateSleepGuard()
         case "paused-for-cache": isBuffering = v.bool ?? false
         case "media-title": mediaTitle = v.string ?? ""
         case "current-ao", "audio-device": outputDevice = mpv.readString("audio-device") ?? ""
@@ -311,6 +320,7 @@ final class AppModel: ObservableObject {
         clock.position = 0; clock.duration = 0
         withAnimation { isVideoMode = false; showHero = false }
         nowPlaying.clear()
+        updateSleepGuard()
     }
 
     private static func expand(_ url: URL) -> [URL] {
@@ -466,8 +476,16 @@ final class AppModel: ObservableObject {
 
     func shutdown() {
         saveResume()
+        sleepGuard.setPlaying(false)
         CinemaLinkController.shared.stop()
         mpv.shutdown()
+    }
+
+    /// Hold a NoDisplaySleep assertion while something is actively playing so the
+    /// Mac doesn't idle into screensaver / display sleep mid-movie (HDMI included).
+    private func updateSleepGuard() {
+        let playing = !isIdle && !isPaused && currentItem != nil
+        sleepGuard.setPlaying(playing)
     }
 
     // MARK: Keyboard
