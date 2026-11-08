@@ -69,16 +69,20 @@ html {
   text-size-adjust: 100%;
 }
 
+html,
 body {
   margin: 0;
+  background: var(--bg);
+}
+
+body {
   min-height: 100dvh;
   font-family: var(--font);
   font-size: 17px;
   line-height: 22px;
   color: var(--text);
-  background: var(--bg);
-  overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
+  /* Let the document scroll — nested sticky/overscroll hacks fight Safari chrome. */
 }
 
 button,
@@ -117,17 +121,6 @@ svg {
   font-variant-numeric: tabular-nums;
 }
 
-.app-root {
-  container-type: inline-size;
-  container-name: app;
-  min-height: 100dvh;
-  padding:
-    max(16px, env(safe-area-inset-top))
-    max(16px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom))
-    max(16px, env(safe-area-inset-left));
-}
-
 .pair-root {
   min-height: 100dvh;
   background: var(--bg);
@@ -151,12 +144,27 @@ svg {
   display: block;
 }
 
+.app-shell {
+  padding:
+    0
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.app-root {
+  container-type: inline-size;
+  container-name: app;
+  width: 100%;
+}
+
 .remote-layout {
   display: flex;
   flex-direction: column;
   gap: 12px;
   width: min(100%, 720px);
   margin: 0 auto;
+  padding-bottom: 8px;
 }
 
 .surface {
@@ -176,20 +184,19 @@ svg {
   position: sticky;
   top: 0;
   z-index: 20;
-  height: calc(52px + env(safe-area-inset-top));
-  padding-top: env(safe-area-inset-top);
-  margin:
-    calc(-1 * max(16px, env(safe-area-inset-top)))
-    calc(-1 * max(16px, env(safe-area-inset-right)))
-    0
-    calc(-1 * max(16px, env(safe-area-inset-left)));
-  padding-left: max(16px, env(safe-area-inset-left));
-  padding-right: max(16px, env(safe-area-inset-right));
-  background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 52px;
+  padding:
+    max(8px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    8px
+    max(16px, env(safe-area-inset-left));
+  margin-bottom: 12px;
+  background: var(--bg);
+  /* Solid sticky bar — no negative margins (those caused Safari scroll jumps). */
 }
 
 .header__brand {
@@ -267,36 +274,20 @@ svg {
     max-width: none;
     display: grid;
     grid-template-columns: minmax(0, 52%) minmax(0, 48%);
-    grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 20px 24px;
-    min-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
-  }
-
-  .header {
-    grid-column: 1 / -1;
+    align-items: start;
   }
 
   .pane-left {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 0;
+    position: sticky;
+    top: calc(52px + env(safe-area-inset-top) + 8px);
   }
 
   .pane-right {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    min-height: 0;
-    max-height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-  }
-
-  .pane-right::-webkit-scrollbar {
-    width: 0;
-    height: 0;
+    /* Document scrolls on phone; only pin left pane on wide — no nested scrollport. */
   }
 
   .tracks-grid {
@@ -304,17 +295,13 @@ svg {
     flex-direction: column;
     gap: 16px;
   }
-
-  /* Wide: track lists expanded by default via [data-layout=wide] on root */
-  .footer {
-    grid-column: 1 / -1;
-  }
 }
 
 /* iPhone landscape: split now/timeline vs transport/skip inside player card */
 @media (orientation: landscape) and (max-height: 500px) {
   .header {
-    height: calc(40px + env(safe-area-inset-top));
+    min-height: 40px;
+    margin-bottom: 8px;
   }
 
   .surface--player {
@@ -512,6 +499,15 @@ svg {
 .icon-btn--ghost svg {
   width: 26px;
   height: 26px;
+}
+
+.icon-btn [data-vol-icon].is-hidden,
+.icon-layer.is-hidden {
+  display: none;
+}
+
+.icon-btn {
+  position: relative;
 }
 
 .chip {
@@ -1134,17 +1130,14 @@ svg {
 }
 
 .disclosure__panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows var(--dur-state) var(--ease);
+  display: none;
 }
 
 .disclosure.is-open .disclosure__panel {
-  grid-template-rows: 1fr;
+  display: block;
 }
 
 .disclosure__panel-inner {
-  overflow: hidden;
   min-height: 0;
 }
 

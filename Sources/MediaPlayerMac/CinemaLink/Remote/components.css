@@ -139,6 +139,15 @@
   height: 26px;
 }
 
+.icon-btn [data-vol-icon].is-hidden,
+.icon-layer.is-hidden {
+  display: none;
+}
+
+.icon-btn {
+  position: relative;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -759,17 +768,14 @@
 }
 
 .disclosure__panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows var(--dur-state) var(--ease);
+  display: none;
 }
 
 .disclosure.is-open .disclosure__panel {
-  grid-template-rows: 1fr;
+  display: block;
 }
 
 .disclosure__panel-inner {
-  overflow: hidden;
   min-height: 0;
 }
 

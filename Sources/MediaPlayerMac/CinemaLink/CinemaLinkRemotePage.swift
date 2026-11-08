@@ -69,19 +69,20 @@ enum CinemaLinkRemotePage {
 </div>
 
 <div class="remote-root" id="remote">
+  <header class="header">
+    <div class="header__brand">
+      <svg aria-hidden="true"><use href="#i-link"/></svg>
+      <span>CinemaLink</span>
+    </div>
+    <div class="status-pill" id="conn" role="status" aria-live="polite">
+      <i class="status-pill__dot" id="connDot"></i>
+      <span id="connText">Connecting…</span>
+    </div>
+  </header>
+
+  <div class="app-shell">
   <div class="app-root">
     <div class="remote-layout">
-      <header class="header">
-        <div class="header__brand">
-          <svg aria-hidden="true"><use href="#i-link"/></svg>
-          <span>CinemaLink</span>
-        </div>
-        <div class="status-pill" id="conn" role="status" aria-live="polite">
-          <i class="status-pill__dot" id="connDot"></i>
-          <span id="connText">Connecting…</span>
-        </div>
-      </header>
-
       <div class="pane-left">
         <section class="surface surface--player" aria-label="Player">
           <div class="now">
@@ -136,7 +137,7 @@ enum CinemaLinkRemotePage {
             <div class="volume" id="volumeBlock">
               <button type="button" class="icon-btn icon-btn--outlined" id="mute" aria-label="Mute" aria-pressed="false">
                 <svg data-vol-icon="on" aria-hidden="true"><use href="#i-vol"/></svg>
-                <svg data-vol-icon="off" hidden aria-hidden="true"><use href="#i-vol-x"/></svg>
+                <svg data-vol-icon="off" class="is-hidden" aria-hidden="true"><use href="#i-vol-x"/></svg>
               </button>
               <button type="button" class="icon-btn icon-btn--outlined" id="volDown" aria-label="Volume down 5 percent">
                 <svg aria-hidden="true"><use href="#i-minus"/></svg>
@@ -275,6 +276,7 @@ enum CinemaLinkRemotePage {
       </footer>
     </div>
   </div>
+  </div>
 </div>
 
 <script>
@@ -303,6 +305,10 @@ enum CinemaLinkRemotePage {
   const pairAlert = $("pairAlert"), statusAlert = $("statusAlert");
   const speeds = $("speeds");
   const SPEED_OPTS = [0.75, 1, 1.25, 1.5, 2];
+  let lastAudioKey = "";
+  let lastSubKey = "";
+  let lastChipKey = "";
+  let lastScrubBucket = -1;
 
   function clock(s) {
     s = Math.max(0, Math.floor(s || 0));
@@ -368,10 +374,26 @@ enum CinemaLinkRemotePage {
     });
   }
 
-  function renderTracks(el, tracks, kind) {
+  function tracksKey(tracks) {
+    return (tracks || []).map((t) => [t.id, t.title || "", t.lang || "", t.selected ? 1 : 0].join(":")).join("|");
+  }
+
+  function renderTracks(el, tracks, kind, prevKey) {
+    const key = tracksKey(tracks);
+    if (key === prevKey) {
+      // Same track set — only sync selected styling without wiping DOM (prevents scroll jumps).
+      const rows = el.querySelectorAll(".track-row");
+      (tracks || []).forEach((t, i) => {
+        const row = rows[i];
+        if (!row) return;
+        row.classList.toggle("is-selected", !!t.selected);
+        row.setAttribute("aria-checked", t.selected ? "true" : "false");
+      });
+      return prevKey;
+    }
     if (!tracks || !tracks.length) {
       el.innerHTML = '<p class="track-empty">No ' + kind + ' tracks yet</p>';
-      return;
+      return key;
     }
     el.innerHTML = "";
     tracks.forEach((t) => {
@@ -389,9 +411,13 @@ enum CinemaLinkRemotePage {
       });
       el.appendChild(b);
     });
+    return key;
   }
 
   function renderChips() {
+    const key = [status.videoInfo || "", status.audioInfo || "", status.subDelay || 0, status.audioDelay || 0].join("|");
+    if (key === lastChipKey) return;
+    lastChipKey = key;
     signal.innerHTML = "";
     const add = (text, emphasis) => {
       if (!text) return;
@@ -421,8 +447,12 @@ enum CinemaLinkRemotePage {
       pos.textContent = clock(status.position);
       const pct = status.duration > 0 ? (status.position / status.duration) * 100 : 0;
       scrub.style.setProperty("--progress", pct + "%");
-      document.documentElement.style.setProperty("--progress", pct + "%");
-      if (status.duration > 0) scrub.value = Math.round((status.position / status.duration) * 1000);
+      // Bucket scrubber updates (~0.5s) so iOS range input isn't rewritten every WS tick.
+      const bucket = Math.floor((status.position || 0) * 2);
+      if (bucket !== lastScrubBucket) {
+        lastScrubBucket = bucket;
+        if (status.duration > 0) scrub.value = Math.round((status.position / status.duration) * 1000);
+      }
       scrub.setAttribute("aria-valuetext", clock(status.position) + " of " + clock(status.duration));
     }
     dur.textContent = clock(status.duration);
@@ -439,8 +469,8 @@ enum CinemaLinkRemotePage {
     $("volCaption").textContent = status.muted ? "Muted" : "Volume";
     muteBtn.setAttribute("aria-label", status.muted ? "Unmute" : "Mute");
     muteBtn.setAttribute("aria-pressed", status.muted ? "true" : "false");
-    muteBtn.querySelector('[data-vol-icon="on"]').hidden = !!status.muted;
-    muteBtn.querySelector('[data-vol-icon="off"]').hidden = !status.muted;
+    muteBtn.querySelector('[data-vol-icon="on"]').classList.toggle("is-hidden", !!status.muted);
+    muteBtn.querySelector('[data-vol-icon="off"]').classList.toggle("is-hidden", !status.muted);
 
     const exact = SPEED_OPTS.findIndex((v) => Math.abs(v - (status.speed || 1)) < 0.001);
     speeds.classList.toggle("has-selection", exact >= 0);
@@ -466,8 +496,8 @@ enum CinemaLinkRemotePage {
 
     remote.classList.toggle("is-idle", !!status.idle);
 
-    renderTracks(audioTracksEl, status.audioTracks, "audio");
-    renderTracks(subTracksEl, status.subtitleTracks, "subtitle");
+    lastAudioKey = renderTracks(audioTracksEl, status.audioTracks, "audio", lastAudioKey);
+    lastSubKey = renderTracks(subTracksEl, status.subtitleTracks, "subtitle", lastSubKey);
   }
 
   function send(obj) {
