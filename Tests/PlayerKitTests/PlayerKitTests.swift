@@ -142,3 +142,37 @@ final class MediaKindsTests: XCTestCase {
         XCTAssertFalse(MediaKinds.isMedia(URL(fileURLWithPath: "/a/b.txt")))
     }
 }
+
+final class CinemaLinkProtocolTests: XCTestCase {
+    func testParseCommands() throws {
+        func data(_ s: String) -> Data { Data(s.utf8) }
+        XCTAssertEqual(try CinemaLinkCommand.parse(json: data(#"{"op":"play"}"#)).get().op, .play)
+        XCTAssertEqual(try CinemaLinkCommand.parse(json: data(#"{"op":"pause"}"#)).get().op, .pause)
+        XCTAssertEqual(try CinemaLinkCommand.parse(json: data(#"{"op":"toggle"}"#)).get().op, .toggle)
+        let seek = try CinemaLinkCommand.parse(json: data(#"{"op":"seek","position":12.5}"#)).get()
+        XCTAssertEqual(seek.op, .seek)
+        XCTAssertEqual(seek.position, 12.5)
+        let by = try CinemaLinkCommand.parse(json: data(#"{"op":"seekBy","delta":-10}"#)).get()
+        XCTAssertEqual(by.op, .seekBy)
+        XCTAssertEqual(by.delta, -10)
+        XCTAssertEqual(CinemaLinkCommand.parse(json: data(#"{"op":"seek"}"#)), .failure(.missingField("position")))
+        XCTAssertEqual(CinemaLinkCommand.parse(json: data(#"{"op":"nope"}"#)), .failure(.unknownOp))
+    }
+
+    func testStatusJSON() throws {
+        let s = CinemaLinkStatus(paused: false, idle: false, position: 1.5, duration: 10,
+                                 title: "T", artist: "A", album: "Al")
+        let obj = try JSONSerialization.jsonObject(with: s.jsonData()) as? [String: Any]
+        XCTAssertEqual(obj?["type"] as? String, "status")
+        XCTAssertEqual(obj?["title"] as? String, "T")
+        XCTAssertEqual(obj?["paused"] as? Bool, false)
+    }
+
+    func testTokenFormat() {
+        let t = CinemaLinkToken.generate(byteCount: 16)
+        XCTAssertEqual(t.count, 32)
+        XCTAssertTrue(CinemaLinkToken.isValidFormat(t))
+        XCTAssertFalse(CinemaLinkToken.isValidFormat("short"))
+        XCTAssertFalse(CinemaLinkToken.isValidFormat("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"))
+    }
+}

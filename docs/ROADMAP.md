@@ -3,6 +3,8 @@
 Done (v0.1): see README "What works today".
 
 ## Next (highest value first)
+0. **CinemaLink** (local Wi‑Fi remote): Phase 1 lands an in-process LAN HTTP/WebSocket control server with pairing
+   tokens and a minimal web remote (play/pause/seek). Later phases: full media controls, PWA UI + QR pairing, optional native app.
 1. **Bit-perfect music engine**: CoreAudio HAL IOProc, hog + integer mode, per-track sample-rate switching, pre-decoded
    next track, null-test harness. mpv cannot do gapless and per-track rate switching together.
 2. **Vulkan/gpu-next video backend** (MoltenVK in a CAMetalLayer) behind a feature flag; HDR EDR tuning; Dolby Vision P5.

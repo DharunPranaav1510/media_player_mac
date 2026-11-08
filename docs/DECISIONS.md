@@ -22,6 +22,11 @@ Fine to tens of thousands of tracks. Move to GRDB/SQLite (schema in the research
 Direct (Developer ID + notarisation + Sparkle), not the Mac App Store: GPL licensing and the sandbox conflict with
 sibling-file access, helper processes and exclusive audio.
 
+## ADR-006: CinemaLink control plane in-process (Swift + Network.framework)
+Phase 1 embeds the LAN HTTP/WebSocket server in the Mac app so commands call `AppModel` directly (no sidecar IPC).
+Protocol is JSON over HTTP/WS so a future Node/Python process or React PWA can speak the same language. Pairing is a
+local token (QR UI later). Bind to the LAN only; never stream video off the Mac.
+
 ## UI rules
 - Design tokens live in `UI/DesignTokens.swift`; no literal colours/sizes in views.
 - Liquid Glass (`glassSurface`) only on floating controls, never behind dense text.

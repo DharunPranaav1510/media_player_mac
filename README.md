@@ -36,6 +36,8 @@ Other targets: `make test` (unit tests), `make standalone` (bundles libmpv; need
   screenshots, resume where you left off, always-on-top, stats overlay.
 - 10-band equalizer (music and video), ReplayGain, audio device picker, exclusive mode toggle, gapless modes.
 - Media keys, Control Center / AirPods controls (Now Playing integration).
+- **CinemaLink (Phase 1)**: local Wi‑Fi remote — enable in Settings → CinemaLink, open the LAN URL on iPhone/iPad,
+  pair with the token, then play/pause/seek while video stays on the Mac. See [docs/CINEMALINK.md](docs/CINEMALINK.md).
 - Keys: `Space` play/pause, `←/→` seek (⇧ = 30 s), `↑/↓` volume, `F` full screen, `M` mute, `S` screenshot,
   `C`/`A` cycle subtitle/audio, `[ ] \` speed, `, .` frame step, `Z/X` subtitle delay, `N/P` next/previous, `I` stats.
 

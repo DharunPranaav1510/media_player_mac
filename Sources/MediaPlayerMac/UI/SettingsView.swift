@@ -1,8 +1,10 @@
 import SwiftUI
+import AppKit
 
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var library: LibraryStore
+    @ObservedObject private var cinemaLink = CinemaLinkController.shared
 
     @AppStorage("audioExclusive") private var exclusive = false
     @AppStorage("matchSampleRate") private var matchRate = false
@@ -21,9 +23,10 @@ struct SettingsView: View {
             audio.tabItem { Label("Audio", systemImage: "hifispeaker") }
             video.tabItem { Label("Video", systemImage: "film") }
             libraryTab.tabItem { Label("Library", systemImage: "folder") }
+            cinemaLinkTab.tabItem { Label("CinemaLink", systemImage: "iphone.and.arrow.forward") }
             keys.tabItem { Label("Keys", systemImage: "keyboard") }
         }
-        .frame(width: 560, height: 440)
+        .frame(width: 560, height: 480)
         .onAppear { model.refreshAudioDevices() }
         .onChange(of: exclusive) { _, _ in model.applySettings() }
         .onChange(of: matchRate) { _, _ in model.applySettings() }
@@ -85,6 +88,55 @@ struct SettingsView: View {
             Section { Text("\(library.tracks.count) tracks · \(library.albums.count) albums · \(library.videos.count) videos") }
         }
         .formStyle(.grouped).padding()
+    }
+
+    private var cinemaLinkTab: some View {
+        Form {
+            Section {
+                Toggle("Enable CinemaLink remote", isOn: Binding(
+                    get: { cinemaLink.isRunning || CinemaLinkAuth.isEnabled },
+                    set: { on in
+                        if on { cinemaLink.start() } else { cinemaLink.stop(disable: true) }
+                    }
+                ))
+                Text("iPhone/iPad on the same Wi‑Fi can control play, pause, and seek. Video stays on this Mac → HDMI. Do not port-forward or expose this to the internet.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if cinemaLink.isRunning || CinemaLinkAuth.isEnabled {
+                Section("Pairing token") {
+                    Text(cinemaLink.pairingToken.isEmpty ? CinemaLinkAuth.ensureToken() : cinemaLink.pairingToken)
+                        .font(.system(.body, design: .monospaced))
+                        .textSelection(.enabled)
+                    HStack {
+                        Button("Copy Token") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(
+                                cinemaLink.pairingToken.isEmpty ? CinemaLinkAuth.ensureToken() : cinemaLink.pairingToken,
+                                forType: .string
+                            )
+                        }
+                        Button("Regenerate") { cinemaLink.regenerateToken() }
+                    }
+                    Text("Enter this token once in the remote web page. QR pairing comes in a later phase.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("Open on phone") {
+                    if cinemaLink.lanURLs.isEmpty {
+                        Text("http://127.0.0.1:\(CinemaLinkAuth.port)/ (local only — LAN address appears when a Wi‑Fi interface is up)")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(cinemaLink.lanURLs, id: \.self) { url in
+                            Text(url).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+                        }
+                    }
+                    if let err = cinemaLink.lastError {
+                        Text(err).foregroundStyle(.red).font(.caption)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped).padding()
+        .onAppear { cinemaLink.refreshFromDefaults() }
     }
 
     private var keys: some View {

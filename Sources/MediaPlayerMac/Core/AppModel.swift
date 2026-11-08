@@ -107,6 +107,7 @@ final class AppModel: ObservableObject {
         installKeyMonitor()
         if let saved = UserDefaults.standard.array(forKey: "eqGains") as? [Double], saved.count == 10 { eqGains = saved }
         applyEQ()
+        CinemaLinkController.shared.attach(model: self)
     }
 
     // MARK: Event handling (main queue)
@@ -465,6 +466,7 @@ final class AppModel: ObservableObject {
 
     func shutdown() {
         saveResume()
+        CinemaLinkController.shared.stop()
         mpv.shutdown()
     }
 
