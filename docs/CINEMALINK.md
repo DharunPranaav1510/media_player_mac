@@ -1,13 +1,18 @@
-# CinemaLink (Phase 1)
+# CinemaLink
 
-Local-network remote control for this Mac player. Video stays on the Mac → HDMI path; the phone only sends commands and receives status.
+Local-network remote for this Mac player. Video stays on the Mac → HDMI path; the phone only sends commands and receives status.
 
-## What Phase 1 includes
+## What’s included
 
 - In-process LAN HTTP + WebSocket server (Swift `Network.framework`), default port **8787**
-- Pairing token (Settings → CinemaLink); required for `/api/*` and `/ws`
-- Minimal web remote: play / pause / seek (±5 / ±10 / ±30) and timeline scrubber
-- Commands call `AppModel` (`setPaused`, `togglePause`, `seek`, `seekBy`)
+- Pairing token (Settings → CinemaLink)
+- Handset web remote:
+  - Play / pause, prev / next, stop
+  - Seek (±5 / ±10 / ±30) + timeline scrubber
+  - Volume / mute, speed, fullscreen
+  - Audio track list + cycle + delay
+  - Subtitle track list + off + cycle + delay
+- Commands call `AppModel` directly
 
 ## How to try it on the Mac
 
@@ -31,8 +36,22 @@ Local-only check: `http://127.0.0.1:8787/` on the Mac.
 | `GET /api/health` | no | Liveness |
 | `POST /api/pair` `{"token"}` | pairing token | Validate / receive access token |
 | `GET /api/status?token=` | token | Snapshot status JSON |
-| `POST /api/command?token=` | token | `{"op":"play\|pause\|toggle\|seek\|seekBy",...}` |
-| `WS /ws?token=` | token | Bidirectional commands + `{"type":"status",...}` pushes |
+| `POST /api/command?token=` | token | Command JSON |
+| `WS /ws?token=` | token | Commands + `{"type":"status",...}` pushes |
+
+### Commands (`op`)
+
+`play` `pause` `toggle` `seek` `seekBy` `volume` `volumeBy` `mute` `speed` `next` `previous` `stop` `fullscreen` `selectAudio` `selectSubtitle` `cycleAudio` `cycleSubtitle` `subDelayBy` `audioDelayBy`
+
+Examples:
+
+```json
+{"op":"seekBy","delta":10}
+{"op":"volume","value":80}
+{"op":"selectSubtitle","trackId":2}
+{"op":"selectSubtitle","trackId":null}
+{"op":"speed","value":1.25}
+```
 
 ## Smoke test
 
@@ -45,8 +64,8 @@ MPM_CINEMALINK_SMOKE=1 $(swift build -c debug --show-bin-path)/MediaPlayerMac
 
 - Bind is LAN-facing; protect with the pairing token
 - Do **not** port-forward or expose to the internet
-- Regenerate the token if a device should be revoked (Phase 1: one shared token)
+- Regenerate the token if a device should be revoked (shared token for now)
 
-## Later phases
+## Later
 
-Full media controls, React/TypeScript PWA, QR pairing overlay — see project CinemaLink plan.
+QR pairing overlay, React/TypeScript PWA polish, optional native app — see project CinemaLink plan.

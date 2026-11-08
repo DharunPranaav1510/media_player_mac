@@ -37,7 +37,6 @@ final class CinemaLinkController: ObservableObject {
             return self.cachedStatus
         }
 
-        // Snapshot on the main queue so the server thread never touches AppModel.
         Timer.publish(every: 0.25, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
@@ -78,7 +77,6 @@ final class CinemaLinkController: ObservableObject {
 
     func regenerateToken() {
         pairingToken = CinemaLinkAuth.regenerateToken()
-        // Drop existing sessions by bouncing the listener when running.
         if isRunning { start() }
     }
 
@@ -90,18 +88,57 @@ final class CinemaLinkController: ObservableObject {
     private func refreshStatusSnapshot() {
         guard let model else { return }
         let item = model.currentItem
+        let audio = model.audioTracks.map {
+            CinemaLinkTrackInfo(
+                id: $0.id,
+                title: Self.trackLabel($0),
+                lang: $0.lang,
+                selected: $0.selected
+            )
+        }
+        let subs = model.subtitleTracks.map {
+            CinemaLinkTrackInfo(
+                id: $0.id,
+                title: Self.trackLabel($0),
+                lang: $0.lang,
+                selected: $0.selected
+            )
+        }
         let snap = CinemaLinkStatus(
             paused: model.isPaused,
             idle: model.isIdle,
             position: model.clock.position,
             duration: model.clock.duration,
-            title: item?.title ?? model.mediaTitle,
+            title: {
+                if let t = item?.title, !t.isEmpty { return t }
+                return model.mediaTitle
+            }(),
             artist: item?.artist,
-            album: item?.album
+            album: item?.album,
+            volume: model.volume,
+            muted: model.isMuted,
+            speed: model.speed,
+            hasVideo: model.hasVideo,
+            audioInfo: model.audioInfo,
+            videoInfo: model.videoInfo,
+            subDelay: model.subDelay,
+            audioDelay: model.audioDelay,
+            audioTracks: audio,
+            subtitleTracks: subs
         )
         statusLock.lock()
         cachedStatus = snap
         statusLock.unlock()
+    }
+
+    private static func trackLabel(_ t: MPVTrack) -> String {
+        var parts: [String] = []
+        if !t.title.isEmpty { parts.append(t.title) }
+        if !t.lang.isEmpty { parts.append(t.lang.uppercased()) }
+        if parts.isEmpty { parts.append("Track \(t.id)") }
+        if t.kind == .audio, t.channels > 0 { parts.append("\(t.channels)ch") }
+        if t.isExternal { parts.append("ext") }
+        return parts.joined(separator: " · ")
     }
 
     private func apply(_ cmd: CinemaLinkCommand) {
@@ -114,6 +151,30 @@ final class CinemaLinkController: ObservableObject {
             if let position = cmd.position { model.seek(to: position) }
         case .seekBy:
             if let delta = cmd.delta { model.seek(by: delta) }
+        case .volume:
+            if let value = cmd.value { model.setVolume(value) }
+        case .volumeBy:
+            if let delta = cmd.delta { model.changeVolume(by: delta) }
+        case .mute:
+            model.toggleMute()
+        case .speed:
+            if let value = cmd.value {
+                model.setSpeed(max(0.25, min(4, value)))
+            }
+        case .next: model.next()
+        case .previous: model.previous()
+        case .stop: model.stop()
+        case .fullscreen: model.toggleFullscreen()
+        case .selectAudio:
+            model.selectAudio(cmd.clearTrack ? nil : cmd.trackId)
+        case .selectSubtitle:
+            model.selectSubtitle(cmd.clearTrack ? nil : cmd.trackId)
+        case .cycleAudio: model.cycleAudio()
+        case .cycleSubtitle: model.cycleSubtitle()
+        case .subDelayBy:
+            if let delta = cmd.delta { model.adjustSubDelay(delta) }
+        case .audioDelayBy:
+            if let delta = cmd.delta { model.adjustAudioDelay(delta) }
         }
         lastAppliedOp = cmd.op
         refreshStatusSnapshot()

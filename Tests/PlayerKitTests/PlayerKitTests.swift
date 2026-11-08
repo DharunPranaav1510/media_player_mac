@@ -155,17 +155,31 @@ final class CinemaLinkProtocolTests: XCTestCase {
         let by = try CinemaLinkCommand.parse(json: data(#"{"op":"seekBy","delta":-10}"#)).get()
         XCTAssertEqual(by.op, .seekBy)
         XCTAssertEqual(by.delta, -10)
+        let vol = try CinemaLinkCommand.parse(json: data(#"{"op":"volume","value":80}"#)).get()
+        XCTAssertEqual(vol.value, 80)
+        let sub = try CinemaLinkCommand.parse(json: data(#"{"op":"selectSubtitle","trackId":3}"#)).get()
+        XCTAssertEqual(sub.trackId, 3)
+        let off = try CinemaLinkCommand.parse(json: data(#"{"op":"selectSubtitle","trackId":null}"#)).get()
+        XCTAssertTrue(off.clearTrack)
+        XCTAssertEqual(try CinemaLinkCommand.parse(json: data(#"{"op":"mute"}"#)).get().op, .mute)
         XCTAssertEqual(CinemaLinkCommand.parse(json: data(#"{"op":"seek"}"#)), .failure(.missingField("position")))
         XCTAssertEqual(CinemaLinkCommand.parse(json: data(#"{"op":"nope"}"#)), .failure(.unknownOp))
     }
 
     func testStatusJSON() throws {
-        let s = CinemaLinkStatus(paused: false, idle: false, position: 1.5, duration: 10,
-                                 title: "T", artist: "A", album: "Al")
+        let s = CinemaLinkStatus(
+            paused: false, idle: false, position: 1.5, duration: 10,
+            title: "T", artist: "A", album: "Al", volume: 80, muted: false, speed: 1.25,
+            hasVideo: true, audioTracks: [CinemaLinkTrackInfo(id: 1, title: "Eng", lang: "eng", selected: true)],
+            subtitleTracks: [CinemaLinkTrackInfo(id: 2, title: "Subs", lang: "en", selected: true)]
+        )
         let obj = try JSONSerialization.jsonObject(with: s.jsonData()) as? [String: Any]
         XCTAssertEqual(obj?["type"] as? String, "status")
         XCTAssertEqual(obj?["title"] as? String, "T")
         XCTAssertEqual(obj?["paused"] as? Bool, false)
+        XCTAssertEqual((obj?["volume"] as? NSNumber)?.doubleValue, 80)
+        XCTAssertEqual((obj?["selectedAudioId"] as? NSNumber)?.intValue, 1)
+        XCTAssertEqual((obj?["selectedSubtitleId"] as? NSNumber)?.intValue, 2)
     }
 
     func testTokenFormat() {
